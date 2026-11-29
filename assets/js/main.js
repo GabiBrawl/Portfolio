@@ -13,6 +13,7 @@
     wireCommandPalette();
     wireCursorGrab();
     wireKoFiWidget();
+    wireSidebarToolsToggleStyleFlags();
     wireSecretDashboard();
   });
 

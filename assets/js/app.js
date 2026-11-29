@@ -213,7 +213,7 @@ let currentGalleryPreviewCount = null;
         <header class="tool-page-header">
           <h1>${title}</h1>
           <div class="tool-page-actions">
-            ${tool ? '<button class="tool-button" data-share-tool>Share tool</button>' : ''}
+            ${tool ? '<button class="tool-button inverted-action-button" data-share-tool>Share tool</button>' : ''}
           </div>
         </header>
         <div class="tool-content-panel">
@@ -363,7 +363,7 @@ let currentGalleryPreviewCount = null;
             <p class="project-subtitle">${data.subtitle}</p>
             ${data.links && data.links.length > 0 ? `
             <div class="project-links">
-              ${data.links.map(link => `<a href="${link.href}" target="_blank">${link.text}</a>`).join('')}
+              ${data.links.map(link => `<a class="inverted-action-button" href="${link.href}" target="_blank">${link.text}</a>`).join('')}
             </div>
             ` : ''}
           </div>

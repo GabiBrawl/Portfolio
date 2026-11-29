@@ -11,7 +11,9 @@
 .palette-hex[aria-invalid="true"] { border-color: #ff4444; }
 .palette-color-actions { display: flex; gap: 6px; }
 .palette-lock, .palette-copy { flex: 1; border: 1px solid var(--primary); border-radius: 0; background: transparent; color: var(--primary); font-family: "Special Gothic Condensed One", sans-serif; cursor: url('../../assets/cursors/handpointing.svg') 10 5, pointer; padding: 8px 2px; min-width: 0; }
-.palette-lock:hover, .palette-copy:hover { background: var(--primary); color: var(--background); }
+@media (hover: hover) {
+  .palette-lock:hover, .palette-copy:hover { background: var(--primary); color: var(--background); }
+}
 .palette-lock[aria-pressed="true"] { background: var(--accent); color: var(--background); border-color: var(--accent); }
 .palette-bottom { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin: 20px 0; }
 .palette-bottom .tool-eyebrow { margin: 0 0 10px; }

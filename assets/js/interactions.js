@@ -13,7 +13,8 @@ function wireProjectHoverInteractions() {
   let hoverCount = 0;
   let lastHoverTime = 0;
 
-  container.addEventListener('mouseover', (e) => {
+  container.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest('.project');
     if (!card || card.classList.contains('is-hovered')) return;
     
@@ -56,7 +57,8 @@ function wireProjectHoverInteractions() {
     }
   });
 
-  container.addEventListener('mouseout', (e) => {
+  container.addEventListener('pointerout', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest('.project');
     if (!card) return;
     
@@ -75,7 +77,8 @@ function wireToolCardHoverInteractions() {
   if (!container || container._toolHoverWired) return;
   container._toolHoverWired = true;
 
-  container.addEventListener('mouseover', (e) => {
+  container.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest('.tool-card');
     if (!card || card.classList.contains('is-hovered')) return;
     card.classList.add('is-hovered');
@@ -85,7 +88,8 @@ function wireToolCardHoverInteractions() {
     }
   });
 
-  container.addEventListener('mouseout', (e) => {
+  container.addEventListener('pointerout', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest('.tool-card');
     if (!card) return;
     if (e.relatedTarget && card.contains(e.relatedTarget)) return;
@@ -329,6 +333,38 @@ function wireKoFiWidget() {
   });
 }
 
+const TOOLS_TOGGLE_STYLE_STORAGE_KEY = 'portfolio.tools-toggle-style';
+const TOOLS_TOGGLE_STYLES = [
+  { id: 'default', label: 'Default' },
+  { id: 'signal', label: 'Signal' },
+  { id: 'terminal', label: 'Terminal' },
+  { id: 'badge', label: 'Badge' },
+  { id: 'circuit', label: 'Circuit' }
+];
+
+function applySidebarToolsToggleStyle(style) {
+  const selected = TOOLS_TOGGLE_STYLES.some(option => option.id === style) ? style : 'default';
+  document.body.dataset.toolsToggleStyle = selected === 'default' ? '' : selected;
+
+  try {
+    localStorage.setItem(TOOLS_TOGGLE_STYLE_STORAGE_KEY, selected);
+  } catch {
+    // The visual flag remains usable when storage is unavailable.
+  }
+
+  document.querySelectorAll('[data-tools-toggle-style]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.toolsToggleStyle === selected));
+  });
+}
+
+function wireSidebarToolsToggleStyleFlags() {
+  try {
+    applySidebarToolsToggleStyle(localStorage.getItem(TOOLS_TOGGLE_STYLE_STORAGE_KEY) || 'default');
+  } catch {
+    applySidebarToolsToggleStyle('default');
+  }
+}
+
 /**
  * Wires up the secret 7-click footer easter egg to open the telemetry dashboard.
  * Features a clean, unadorned console readout with a 1-second dynamic data loop.
@@ -396,6 +432,10 @@ function wireSecretDashboard() {
       dashboard.removeAttribute('hidden');
 
       document.getElementById('diag-clear-cache')?.addEventListener('click', clearCacheAndReload);
+      applySidebarToolsToggleStyle(document.body.dataset.toolsToggleStyle || 'default');
+      dashboard.querySelectorAll('[data-tools-toggle-style]').forEach(button => {
+        button.addEventListener('click', () => applySidebarToolsToggleStyle(button.dataset.toolsToggleStyle));
+      });
 
       // Execute data pipelines
       fetchLatestCommit();
@@ -427,9 +467,18 @@ function wireSecretDashboard() {
         `;
       })
       .join('');
+    const toolsToggleFlags = TOOLS_TOGGLE_STYLES.map(option => `
+      <button type="button" class="nerdy-flag" data-tools-toggle-style="${option.id}" aria-pressed="false">${option.label}</button>
+    `).join('');
 
     return `
         <h3>[ DEVELOPER DIAGNOSTICS ]</h3>
+        <section class="nerdy-flag-panel" aria-labelledby="tools-toggle-style-title">
+          <h4 id="tools-toggle-style-title">SIDEBAR TOOLS TOGGLE STYLE</h4>
+          <div class="nerdy-flag-group" role="group" aria-label="Sidebar Tools toggle style">
+            ${toolsToggleFlags}
+          </div>
+        </section>
         <div class="nerdy-grid">
           ${cards}
         </div>

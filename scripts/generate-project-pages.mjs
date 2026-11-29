@@ -44,7 +44,7 @@ function renderProject(project, id) {
     <div class="gallery-strip" aria-label="${escapeHtml(project.title)} project gallery">
       ${project.gallery.map(item => `<a class="gallery-strip-item" href="../../${escapeHtml(item.src)}"><img src="../../${escapeHtml(item.src)}" alt="${escapeHtml(item.alt || item.caption || project.title)}" loading="lazy"><span class="static-gallery-caption">${escapeHtml(item.caption || '')}</span></a>`).join('')}
     </div>` : '';
-  const projectLinks = (project.links || []).map(link => `<a href="${escapeHtml(link.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.text)}</a>`).join('');
+  const projectLinks = (project.links || []).map(link => `<a class="inverted-action-button" href="${escapeHtml(link.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.text)}</a>`).join('');
 
   return `<!doctype html>
 <html lang="en">

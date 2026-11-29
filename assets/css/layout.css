@@ -120,6 +120,42 @@ footer {
   gap: 25px;
 }
 
+.nerdy-flag-panel {
+  margin: 0 0 25px;
+}
+
+.nerdy-flag-panel h4 {
+  margin: 0 0 8px;
+  color: var(--primary);
+  font: 400 0.75rem "Special Gothic Expanded One", sans-serif;
+  letter-spacing: 1px;
+  opacity: 0.5;
+}
+
+.nerdy-flag-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nerdy-flag {
+  padding: 7px 10px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  font: 0.75rem monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.nerdy-flag[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--background);
+}
+
+@media (hover: hover) { .nerdy-flag:hover { background: var(--primary); color: var(--background); } }
+
 .nerdy-card {
   /* Removed layout box borders to make it look like a continuous console report stream */
   background: transparent; 
@@ -166,10 +202,7 @@ footer {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.nerdy-clear-btn:hover {
-  background: var(--primary);
-  color: var(--background);
-}
+@media (hover: hover) { .nerdy-clear-btn:hover { background: var(--primary); color: var(--background); } }
 
 .nerdy-clear-btn:disabled {
   opacity: 0.4;
