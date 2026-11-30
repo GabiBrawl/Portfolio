@@ -34,30 +34,38 @@
 
   window.portfolioTools.set('invisible', {
     title: 'Invisible Characters',
+    pageClass: 'compact-tool-page',
     description: 'Copy blank Unicode characters, special spaces, and zero-width characters.',
     getShareState: () => ({}),
     render: () => `
       <section class="tool-workspace invisible-tool">
-        <p>Copy a character by name or code point. Some apps remove invisible characters or display them differently.</p>
-        <p class="tool-status sr-only" role="status"></p>
-        <details class="tool-details">
-          <summary>Manual copy</summary>
-          <label class="tool-label">Character from the last copy attempt
-            <input class="tool-control" data-copy-fallback type="text" readonly>
-          </label>
-        </details>
-        ${groups.map(group => `
-          <section class="invisible-group">
-            <h2>${group.title}</h2>
-            <ul>${group.characters.map(([point, name, description]) => {
-              const hex = point.toString(16).toUpperCase().padStart(4, '0');
-              return `
-                <li class="invisible-row">
-                  <div><strong>${name}</strong> <code>U+${hex}</code><p>${description}</p></div>
-                  <button class="tool-button" type="button" data-copy="${point}" aria-label="Copy ${name}">Copy</button>
-                </li>`;
-            }).join('')}</ul>
-          </section>`).join('')}
+        <div class="tool-toolbar">
+          <p class="tool-status sr-only" role="status"></p>
+          <details class="invisible-manual-copy">
+            <summary>Manual copy</summary>
+            <label class="tool-label">Character from the last copy attempt
+              <input class="tool-control" data-copy-fallback type="text" readonly>
+            </label>
+          </details>
+        </div>
+        <div class="tool-grid">
+          ${[groups.slice(0, 2), groups.slice(2)].map(column => `
+            <div class="tool-pane">
+              ${column.map(group => `
+                <section class="invisible-group">
+                  <h2 class="tool-pane-title">${group.title}</h2>
+                  <ul>${group.characters.map(([point, name, description]) => {
+                    const hex = point.toString(16).toUpperCase().padStart(4, '0');
+                    return `
+                      <li class="invisible-row">
+                        <div><strong>${name}</strong> <code>U+${hex}</code><p class="tool-workspace-note">${description}</p></div>
+                        <button class="tool-button" type="button" data-copy="${point}" aria-label="Copy ${name}">Copy</button>
+                      </li>`;
+                  }).join('')}</ul>
+                </section>`).join('')}
+            </div>`).join('')}
+        </div>
+        <div class="tool-footer tool-workspace-note">Some apps remove invisible characters or display them differently.</div>
       </section>`,
     mount(container) {
       const workspace = container.querySelector('.invisible-tool');
@@ -93,6 +101,7 @@
           button.classList.remove('copied');
         }, 2000);
       });
+      return () => clearTimeout(feedbackTimer);
     }
   });
 })();

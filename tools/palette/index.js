@@ -10,28 +10,70 @@
   const state = { colors: [...presets.Warm], locked: Array(5).fill(false), mode: 'analogous', format: 'hex', history: [], sharedHash: null };
   window.portfolioTools.set('palette', {
     title: 'Color Palettes',
+    pageClass: 'compact-tool-page',
     description: 'Explore, edit, and lock five colors. Preview a palette and export it for your design.',
     getShareState: () => ({ colors: state.colors.map(color => color.slice(1)).join('-'), locks: state.locked.map(value => value ? '1' : '0').join(''), mode: state.mode }),
     render: () => `
       <section class="tool-workspace palette-tool" tabindex="-1" aria-keyshortcuts="Space">
-        <p>Keep the colors you like. Generate the rest, or edit any color yourself.</p>
-        <div class="tool-form palette-toolbar">
-          <label>Color harmony<select name="mode">${Object.entries(modes).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
-          <button class="tool-button tool-button-primary" data-generate>Generate palette</button>
-          <button class="tool-button" data-undo>Undo</button>
-          <button class="tool-button" data-unlock>Unlock all</button>
+        <div class="tool-toolbar">
+          <label class="palette-select">Color harmony
+            <select class="tool-control" name="mode">${Object.entries(modes).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select>
+          </label>
+          <div class="palette-actions">
+            <button type="button" class="tool-button tool-button-primary" data-generate>Generate palette</button>
+            <button type="button" class="tool-button" data-undo>Undo</button>
+            <button type="button" class="tool-button" data-unlock>Unlock all</button>
+          </div>
         </div>
-        <div class="palette-swatches" aria-label="Five palette colors">${Array.from({ length: 5 }, (_, index) => `
-          <div class="palette-swatch">
-            <label class="palette-color-label"><span class="sr-only">Edit color ${index + 1}</span><input class="palette-color" type="color" data-picker="${index}"></label>
-            <div class="palette-caption"><input class="palette-hex" data-hex="${index}" maxlength="7" aria-label="Hex code for color ${index + 1}" spellcheck="false"><div class="palette-color-actions"><button class="palette-lock" type="button" data-lock="${index}" aria-pressed="false">Lock</button><button class="palette-copy" type="button" data-copy="${index}" aria-label="Copy color ${index + 1}">Copy</button></div></div>
-          </div>`).join('')}</div>
-        <p class="tool-error" role="alert" hidden></p>
-        <p class="tool-status" role="status"></p>
-        <div class="palette-bottom"><div><p class="tool-eyebrow">Try a starting palette</p><div class="tool-presets">${Object.keys(presets).map(name => `<button class="tool-button" data-preset="${name}">${name}</button>`).join('')}</div></div><button class="tool-button" data-copy-palette>Copy palette</button></div>
-        <p class="tool-note">Click a color to edit it; edited colors lock automatically. Space generates when you’re not in a control.</p>
-        <details class="tool-details"><summary>Preview this palette</summary><div class="palette-preview"><span class="tool-eyebrow">Your next project</span><strong>A little color goes a long way.</strong><p>A quick look at your colors together.</p><span class="palette-preview-button">Example button</span><div class="palette-preview-strip"></div></div></details>
-        <details class="tool-details palette-export"><summary>Export hex codes, CSS, or JSON</summary><div class="tool-form"><label>Export format<select data-format><option value="hex">Hex codes</option><option value="css">CSS variables</option><option value="json">JSON array</option></select></label></div><textarea class="tool-control" readonly rows="5" aria-label="Exported palette"></textarea></details>
+        <section class="tool-pane" aria-labelledby="palette-swatches-title">
+          <div class="palette-swatches-heading">
+            <h2 class="tool-pane-title" id="palette-swatches-title">Swatches</h2>
+            <div class="palette-presets">
+              <span class="tool-workspace-note" id="palette-presets-title">Presets</span>
+              <div class="palette-actions" role="group" aria-labelledby="palette-presets-title">
+                ${Object.keys(presets).map(name => `<button type="button" class="tool-button" data-preset="${name}">${name}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="palette-swatches">${Array.from({ length: 5 }, (_, index) => `
+            <div class="palette-swatch">
+              <label class="palette-color-label"><span class="sr-only">Edit color ${index + 1}</span><input class="palette-color" type="color" data-picker="${index}"></label>
+              <div class="palette-caption">
+                <input class="palette-hex" data-hex="${index}" maxlength="7" aria-label="Hex code for color ${index + 1}" spellcheck="false">
+                <div class="palette-color-actions">
+                  <button class="tool-button palette-lock" type="button" data-lock="${index}" aria-pressed="false">Lock</button>
+                  <button class="tool-button" type="button" data-copy="${index}" aria-label="Copy color ${index + 1}">Copy</button>
+                </div>
+              </div>
+            </div>`).join('')}</div>
+          <p class="tool-error palette-error" role="alert" hidden></p>
+          <p class="tool-status palette-status" data-palette-status role="status"></p>
+        </section>
+        <div class="tool-grid">
+          <section class="tool-pane" aria-labelledby="palette-preview-title">
+            <h2 class="tool-pane-title" id="palette-preview-title">Preview</h2>
+            <div class="palette-preview">
+              <strong>A little color goes a long way.</strong>
+              <span class="palette-preview-button">Example button</span>
+              <div class="palette-preview-strip"></div>
+            </div>
+          </section>
+          <section class="tool-pane" aria-labelledby="palette-export-title">
+            <h2 class="tool-pane-title" id="palette-export-title">Export</h2>
+            <div class="palette-export-body">
+              <label class="palette-select">Format
+                <select class="tool-control" data-format><option value="hex">Hex codes</option><option value="css">CSS variables</option><option value="json">JSON array</option></select>
+              </label>
+              <textarea class="tool-control" readonly rows="3" aria-label="Exported palette"></textarea>
+              <button type="button" class="tool-button" data-copy-palette>Copy palette</button>
+            </div>
+            <p class="tool-status palette-status" data-export-status role="status"></p>
+          </section>
+        </div>
+        <div class="tool-footer tool-workspace-note">
+          <span>Palettes are generated on this device. Edited colors lock automatically.</span>
+          <span><kbd>Space</kbd> Generate palette</span>
+        </div>
       </section>`,
     mount(container) {
       const params = window.readToolState();
@@ -45,11 +87,13 @@
         }
         state.sharedHash = window.location.hash;
       }
-      const mode = container.querySelector('[name="mode"]'), format = container.querySelector('[data-format]');
-      const swatches = container.querySelector('.palette-swatches'), status = container.querySelector('.tool-status');
-      const error = container.querySelector('.tool-error'), output = container.querySelector('textarea');
-      const generate = container.querySelector('[data-generate]'), undo = container.querySelector('[data-undo]'), unlock = container.querySelector('[data-unlock]');
-      const pickers = [...container.querySelectorAll('[data-picker]')], hexes = [...container.querySelectorAll('[data-hex]')], locks = [...container.querySelectorAll('[data-lock]')];
+      const root = container.querySelector('.palette-tool');
+      const mode = root.querySelector('[name="mode"]'), format = root.querySelector('[data-format]');
+      const swatches = root.querySelector('.palette-swatches'), status = root.querySelector('[data-palette-status]');
+      const error = root.querySelector('.tool-error'), output = root.querySelector('textarea');
+      const exportStatus = root.querySelector('[data-export-status]');
+      const generate = root.querySelector('[data-generate]'), undo = root.querySelector('[data-undo]'), unlock = root.querySelector('[data-unlock]');
+      const pickers = [...root.querySelectorAll('[data-picker]')], hexes = [...root.querySelectorAll('[data-hex]')], locks = [...root.querySelectorAll('[data-lock]')];
       function remember() {
         state.history.push({ colors: [...state.colors], locked: [...state.locked], mode: state.mode });
         if (state.history.length > 30) state.history.shift();
@@ -69,12 +113,12 @@
           hexes[index].removeAttribute('aria-invalid');
         });
         generate.disabled = state.locked.every(Boolean); unlock.disabled = !state.locked.some(Boolean); undo.disabled = !state.history.length;
-        output.value = exportText(); error.hidden = true;
-        const preview = container.querySelector('.palette-preview');
+        output.value = exportText(); exportStatus.textContent = ''; error.hidden = true;
+        const preview = root.querySelector('.palette-preview');
         preview.style.backgroundColor = state.colors[0]; preview.style.color = window.readableTextColor(state.colors[0]);
-        const button = container.querySelector('.palette-preview-button');
+        const button = root.querySelector('.palette-preview-button');
         button.style.backgroundColor = state.colors[2]; button.style.color = window.readableTextColor(state.colors[2]);
-        container.querySelector('.palette-preview-strip').innerHTML = state.colors.map(color => `<span style="background-color:${color}"></span>`).join('');
+        root.querySelector('.palette-preview-strip').innerHTML = state.colors.map(color => `<span style="background-color:${color}"></span>`).join('');
       }
       function regenerate() {
         if (generate.disabled) return;
@@ -92,7 +136,7 @@
         paint(); status.textContent = `Color ${index + 1} updated and locked.`;
       }
       generate.addEventListener('click', regenerate);
-      container.querySelector('.palette-tool').addEventListener('keydown', event => {
+      root.addEventListener('keydown', event => {
         if (event.code !== 'Space' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, textarea, select, button, a, summary, [contenteditable]')) return;
         event.preventDefault(); regenerate();
       });
@@ -116,11 +160,11 @@
       });
       undo.addEventListener('click', () => { const previous = state.history.pop(); if (previous) { Object.assign(state, previous); paint(); status.textContent = 'Previous palette restored.'; } });
       unlock.addEventListener('click', () => { remember(); state.locked.fill(false); paint(); status.textContent = 'All colors unlocked.'; });
-      container.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
+      root.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
         remember(); state.colors = window.mergePaletteLocks(presets[button.dataset.preset], state.colors, state.locked); paint(); status.textContent = `${button.dataset.preset} palette applied. Locked colors kept.`;
       }));
-      format.addEventListener('change', () => { state.format = format.value; output.value = exportText(); });
-      container.querySelector('[data-copy-palette]').addEventListener('click', () => window.copyToolText(exportText(), status, output));
+      format.addEventListener('change', () => { state.format = format.value; output.value = exportText(); exportStatus.textContent = ''; });
+      root.querySelector('[data-copy-palette]').addEventListener('click', () => window.copyToolText(exportText(), exportStatus, output));
       paint();
     }
   });

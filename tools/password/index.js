@@ -6,6 +6,7 @@
 
   window.portfolioTools.set('password', {
     title: 'Password & Passphrase Generator',
+    pageClass: 'password-page',
     description: 'Generate random passwords or passphrases on your device and estimate their entropy.',
     getShareState: () => ({}),
     render: () => `

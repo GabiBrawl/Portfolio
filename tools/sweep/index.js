@@ -40,6 +40,7 @@
 
   window.portfolioTools.set('sweep', {
     title: 'Audio Check',
+    pageClass: 'compact-tool-page',
     description: 'Generate precision audio frequency sweeps from 20 Hz to 20 kHz with customizable waveforms, curves, and WAV export.',
     getShareState: () => ({
       start: state.startFreq,
@@ -51,171 +52,119 @@
     }),
     render: () => `
       <section class="tool-workspace sweep-tool" tabindex="-1" aria-keyshortcuts="Space">
-        <div class="sweep-header-meta">
-          <p class="tool-note">Configure a safe, repeatable test for speakers, headphones, or room acoustics.</p>
-          <div class="sweep-status-badge" data-status-badge>
-            <span class="sweep-status-led" data-status-led></span>
-            <span data-status-label>Ready</span>
+        <div class="tool-toolbar">
+          <div class="sweep-actions" role="group" aria-label="Sweep playback and export">
+            <button type="button" class="tool-button tool-button-primary" data-start-sweep aria-describedby="sweep-safety">Start sweep</button>
+            <button type="button" class="tool-button" data-stop-sweep disabled>Stop</button>
+            <button type="button" class="tool-button" data-export-wav>Download WAV</button>
           </div>
+          <p class="tool-status sweep-status" data-action-status role="status"></p>
         </div>
 
-        <div class="sweep-section-heading">
-          <div><span class="tool-eyebrow">Live monitor</span><h2>Signal status</h2></div>
-          <p class="tool-note">Frequency and timing update while playback is active.</p>
-        </div>
-
-        <!-- Telemetry Dashboard -->
-        <div class="sweep-dashboard">
-          <div class="sweep-telemetry-card">
-            <div class="sweep-card-header">
-              <span class="tool-eyebrow">Current frequency</span>
-              <span class="sweep-badge-tag" data-band-badge>SUB-BASS (20–60 Hz)</span>
-            </div>
-            <div class="sweep-freq-primary">
-              <span class="sweep-freq-number" data-freq-num>20.0</span>
-              <span class="sweep-freq-unit" data-freq-unit>Hz</span>
-            </div>
-            <div class="sweep-card-meta">
-              <span data-freq-exact>20.00 Hz</span>
-              <span data-note-pitch>~E0 (+41¢)</span>
-            </div>
-          </div>
-
-          <div class="sweep-telemetry-card">
-            <div class="sweep-card-header">
-              <span class="tool-eyebrow">Progress</span>
-              <span class="sweep-badge-tag" data-progress-percent>0.0%</span>
-            </div>
-            <div class="sweep-freq-primary">
-              <span class="sweep-freq-number" data-time-elapsed>0.00</span>
-              <span class="sweep-freq-unit">/ <span data-time-total>8.00</span>s</span>
-            </div>
-            <div class="sweep-progress-container">
-              <div class="sweep-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progressbar>
-                <div class="sweep-progress-fill" data-progress-fill></div>
+        <div class="tool-grid">
+          <section class="tool-pane" aria-labelledby="sweep-settings-title">
+            <h2 class="tool-pane-title" id="sweep-settings-title">Sweep settings</h2>
+            <div class="sweep-settings">
+              <div class="sweep-setting">
+                <span class="tool-workspace-note" id="sweep-presets-label">Presets</span>
+                <div class="sweep-presets" role="group" aria-labelledby="sweep-presets-label">
+                  ${Object.keys(PRESETS).map(name => `<button type="button" class="tool-button sweep-preset-btn" data-preset="${name}" aria-pressed="false">${name.split(' (')[0]}</button>`).join('')}
+                </div>
               </div>
-              <div class="sweep-card-meta">
-                <span>0.0s</span>
-                <span>30ms anti-click fade</span>
-                <span data-time-end-label>8.0s</span>
+
+              <form class="tool-form sweep-frequency-form" novalidate data-sweep-form>
+                <label>Start (Hz)<input name="startFreq" type="number" min="10" max="24000" step="1" value="20" inputmode="numeric"></label>
+                <label>End (Hz)<input name="endFreq" type="number" min="10" max="24000" step="1" value="20000" inputmode="numeric"></label>
+                <label>Duration (s)<input name="duration" type="number" min="0.5" max="60" step="0.5" value="8.0" inputmode="decimal"></label>
+              </form>
+              <p class="tool-error sweep-error" data-error role="alert" hidden></p>
+
+              <div class="sweep-setting">
+                <span class="tool-workspace-note" id="sweep-wave-label">Waveform</span>
+                <div class="sweep-button-group" role="group" aria-labelledby="sweep-wave-label">
+                  <button type="button" class="tool-button" data-waveform="sine" aria-pressed="true">Sine</button>
+                  <button type="button" class="tool-button" data-waveform="triangle" aria-pressed="false">Triangle</button>
+                  <button type="button" class="tool-button" data-waveform="square" aria-pressed="false">Square</button>
+                  <button type="button" class="tool-button" data-waveform="sawtooth" aria-pressed="false">Sawtooth</button>
+                </div>
+              </div>
+              <div class="sweep-setting">
+                <span class="tool-workspace-note" id="sweep-curve-label">Progression</span>
+                <div class="sweep-button-group" role="group" aria-labelledby="sweep-curve-label">
+                  <button type="button" class="tool-button" data-mode="exponential" aria-pressed="true">Logarithmic</button>
+                  <button type="button" class="tool-button" data-mode="linear" aria-pressed="false">Linear</button>
+                </div>
+              </div>
+
+              <div class="sweep-volume-control">
+                <label class="tool-workspace-note" for="sweepVolumeSlider">Output level</label>
+                <div class="sweep-gain-deck">
+                  <input id="sweepVolumeSlider" class="sweep-slider" type="range" min="0" max="100" value="40" aria-describedby="sweep-safety">
+                  <output class="sweep-gain-readout" for="sweepVolumeSlider" data-volume-readout>40% (−13.1 dBFS)</output>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+            <p class="tool-workspace-note sweep-safety" id="sweep-safety"><strong>Start at a low volume.</strong> Stop if you hear distortion or rattling, or feel discomfort.</p>
+            <details class="tool-details sweep-details">
+              <summary>Acoustic calibration notes</summary>
+              <p class="tool-workspace-note"><strong>Logarithmic vs linear sweeps.</strong> A logarithmic sweep spends equal time per octave and is standard for measuring room modes, resonances, and speaker response. A linear sweep increases by a constant number of hertz per second and emphasizes high frequencies.</p>
+              <p class="tool-workspace-note"><strong>WAV export.</strong> Files use uncompressed 44.1 kHz, 16-bit PCM mono audio with 30 ms fades to prevent clicks.</p>
+            </details>
+          </section>
 
-        <!-- Spectrum Visualizer -->
-        <div class="sweep-visualizer-wrap">
-          <div class="sweep-visualizer-header">
-            <span>Signal monitor</span>
-            <span>20 Hz – 20 kHz · Log scale</span>
-          </div>
-          <div class="sweep-canvas-stage" data-canvas-stage>
-            <canvas class="sweep-canvas" data-canvas aria-label="Frequency spectrum and oscilloscope visualizer"></canvas>
-          </div>
-        </div>
-
-        <!-- Primary Action Transport -->
-        <div class="sweep-actions">
-          <button type="button" class="tool-button tool-button-primary" data-start-sweep>Start sweep</button>
-          <button type="button" class="tool-button" data-stop-sweep disabled>Stop</button>
-          <button type="button" class="tool-button" data-export-wav>Download WAV</button>
-          <span class="tool-status" data-action-status role="status" aria-live="polite">Ready when you are.</span>
-        </div>
-
-        <p class="tool-error" data-error role="alert" hidden></p>
-
-        <div class="sweep-section-heading sweep-config-heading">
-          <div><span class="tool-eyebrow">Configure</span><h2>Build your sweep</h2></div>
-          <p class="tool-note">Logarithmic sine sweeps are a reliable starting point for most listening tests.</p>
-        </div>
-
-        <!-- Configuration Form -->
-        <form class="tool-form" novalidate data-sweep-form>
-          <label>
-            Start frequency <span class="sweep-field-unit">Hz</span>
-            <input name="startFreq" type="number" min="10" max="24000" step="1" value="20" inputmode="numeric">
-          </label>
-          <label>
-            End frequency <span class="sweep-field-unit">Hz</span>
-            <input name="endFreq" type="number" min="10" max="24000" step="1" value="20000" inputmode="numeric">
-          </label>
-          <label>
-            Duration <span class="sweep-field-unit">seconds</span>
-            <input name="duration" type="number" min="0.5" max="60" step="0.5" value="8.0" inputmode="decimal">
-          </label>
-        </form>
-
-        <!-- Quick Presets -->
-        <div class="sweep-preset-group">
-          <span class="tool-eyebrow">Quick calibration ranges</span>
-          <p class="tool-note">Choose a starting range, then fine-tune the controls below.</p>
-          <div class="sweep-preset-buttons" role="group" aria-label="Sweep range presets">
-            ${Object.keys(PRESETS).map(name => `<button type="button" class="tool-button sweep-preset-btn" data-preset="${name}" aria-pressed="false">${name}</button>`).join('')}
-          </div>
-        </div>
-
-        <!-- Waveform & Curve Deck -->
-        <div class="tool-result-grid sweep-options-grid">
-          <div>
-            <dt class="tool-eyebrow">Waveform</dt>
-            <dd style="margin-top: 10px;">
-              <div class="sweep-button-group" role="group" aria-label="Oscillator Waveform">
-                <button type="button" class="tool-button" data-waveform="sine" aria-pressed="true">Sine</button>
-                <button type="button" class="tool-button" data-waveform="triangle" aria-pressed="false">Triangle</button>
-                <button type="button" class="tool-button" data-waveform="square" aria-pressed="false">Square</button>
-                <button type="button" class="tool-button" data-waveform="sawtooth" aria-pressed="false">Sawtooth</button>
+          <section class="tool-pane" aria-labelledby="sweep-monitor-title">
+            <div class="sweep-monitor-heading">
+              <h2 class="tool-pane-title" id="sweep-monitor-title">Signal monitor</h2>
+              <div class="sweep-status-badge" data-status-badge>
+                <span class="sweep-status-led" aria-hidden="true"></span>
+                <span data-status-label>Ready</span>
               </div>
-            </dd>
-          </div>
-          <div>
-            <dt class="tool-eyebrow">Progression</dt>
-            <dd style="margin-top: 10px;">
-              <div class="sweep-button-group" role="group" aria-label="Sweep Curve">
-                <button type="button" class="tool-button" data-mode="exponential" aria-pressed="true">Logarithmic (Equal Octaves)</button>
-                <button type="button" class="tool-button" data-mode="linear" aria-pressed="false">Linear (Constant Hz/s)</button>
-              </div>
-            </dd>
-          </div>
-        </div>
-
-        <!-- Output Gain Control -->
-        <div class="sweep-volume-control">
-          <label class="tool-label" for="sweepVolumeSlider">
-            Output level <span class="sweep-volume-help">Start low; you can adjust this while playback is active.</span>
-            <div class="sweep-gain-deck">
-              <input id="sweepVolumeSlider" class="tool-control sweep-slider" type="range" min="0" max="100" value="40" aria-label="Output volume percentage">
-              <span class="sweep-gain-readout" data-volume-readout>40% (-13.1 dBFS)</span>
             </div>
-          </label>
+            <div class="sweep-dashboard">
+              <div class="sweep-reading">
+                <div class="sweep-card-header">
+                  <span>Current frequency</span>
+                  <span class="sweep-band" data-band-badge>Sub-bass (20–60 Hz)</span>
+                </div>
+                <div class="sweep-freq-primary">
+                  <span class="sweep-freq-number" data-freq-num>20.0</span>
+                  <span class="sweep-freq-unit" data-freq-unit>Hz</span>
+                </div>
+                <div class="sweep-card-meta">
+                  <span data-freq-exact>20.00 Hz</span>
+                  <span data-note-pitch>~E0 (+41¢)</span>
+                </div>
+              </div>
+              <div class="sweep-reading">
+                <div class="sweep-card-header">
+                  <span id="sweep-progress-title">Progress</span>
+                  <span data-progress-percent>0.0%</span>
+                </div>
+                <div class="sweep-freq-primary">
+                  <span class="sweep-freq-number" data-time-elapsed>0.00</span>
+                  <span class="sweep-freq-unit">/ <span data-time-total>8.00</span> s</span>
+                </div>
+                <div class="sweep-progress-bar" role="progressbar" aria-labelledby="sweep-progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progressbar>
+                  <div class="sweep-progress-fill" data-progress-fill></div>
+                </div>
+                <div class="sweep-card-meta"><span>0.0s</span><span data-time-end-label>8.0s</span></div>
+              </div>
+            </div>
+            <details class="tool-details sweep-details">
+              <summary>Plain text specifications</summary>
+              <textarea class="tool-control" data-specs-output readonly rows="8" aria-label="Acoustic sweep specifications"></textarea>
+              <div class="sweep-actions sweep-copy-actions">
+                <button type="button" class="tool-button" data-copy-specs>Copy specifications</button>
+                <span class="tool-status sweep-status" data-copy-status role="status"></span>
+              </div>
+            </details>
+            <div data-canvas-stage hidden><canvas data-canvas></canvas></div>
+          </section>
         </div>
-
-        <!-- Hearing & Speaker Safety Notice -->
-        <div class="sweep-safety-notice">
-          <svg class="sweep-safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-            <line x1="12" y1="9" x2="12" y2="13"></line>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-          </svg>
-          <p>
-            <strong>Protect your hearing and equipment.</strong> Start at a low level, especially with headphones or unknown speakers. Stop immediately if you hear distortion, rattling, or discomfort. Escape stops playback.
-          </p>
+        <div class="tool-footer tool-workspace-note">
+          <span>Audio is generated on this device.</span>
+          <span><kbd>Space</kbd> Start or stop · <kbd>Esc</kbd> Stop</span>
         </div>
-
-        <!-- Plain Text Specifications & Calibration Notes -->
-        <details class="tool-details">
-          <summary>Plain text specifications</summary>
-          <textarea class="tool-control" data-specs-output readonly rows="8" aria-label="Acoustic sweep specifications"></textarea>
-          <div class="tool-actions">
-            <button type="button" class="tool-button" data-copy-specs>Copy specifications</button>
-            <span class="tool-status" data-copy-status role="status"></span>
-          </div>
-        </details>
-
-        <details class="tool-details">
-          <summary>Acoustic calibration notes</summary>
-          <p class="tool-note"><strong>Logarithmic (Exponential) vs Linear Sweeps:</strong> Human hearing perceives pitch logarithmically in musical octaves. A logarithmic sweep spends equal time per octave (e.g. 20–40 Hz takes the same time as 10–20 kHz), which is standard for measuring room modes, acoustic resonances, and speaker response curves. A linear sweep increases by constant Hertz per second and emphasizes high frequencies.</p>
-          <p class="tool-note"><strong>Exported Audio:</strong> Generated WAV files are rendered uncompressed as 44.1 kHz, 16-bit PCM Mono audio with smooth 30ms anti-click fade ramps suitable for import into DAWs, acoustic measurement software (such as REW), or hardware testing equipment.</p>
-        </details>
       </section>
     `,
     mount(container) {
@@ -282,7 +231,7 @@
 
       let progressTimer = null;
       let isDisposed = false;
-      let activeBlobUrl = null;
+      let exportTimer = null;
       let resizeObserver = null;
 
       // Populate initial inputs from state
@@ -344,6 +293,7 @@
           timeTotal.textContent = config.duration.toFixed(2);
           timeEndLabel.textContent = `${config.duration.toFixed(1)}s`;
           specsOutput.value = window.formatSummaryText(config);
+          if (!state.isSweeping) updateTelemetry(config.startFreq, 0);
           return config;
         } catch (err) {
           if (showError) {
@@ -436,6 +386,7 @@
           if (state.audioCtx.state === 'suspended') {
             await state.audioCtx.resume();
           }
+          if (isDisposed) return;
 
           const now = state.audioCtx.currentTime;
           state.sweepStartTime = now;
@@ -487,6 +438,7 @@
           progressTimer = window.setInterval(refreshTelemetry, 100);
           refreshTelemetry();
         } catch (err) {
+          if (isDisposed) return;
           cleanupAudioNodes();
           resetUI();
           errorEl.textContent = `Could not play audio: ${err.message}`;
@@ -540,24 +492,15 @@
         actionStatus.textContent = 'Synthesizing WAV file…';
         exportBtn.disabled = true;
 
-        setTimeout(() => {
+        exportTimer = setTimeout(() => {
+          exportTimer = null;
           try {
             const samples = window.synthesizeSweepSamples(config, 44100, 0.03);
             const wavBytes = window.encodeWav(samples, 44100, 1);
             const blob = new Blob([wavBytes], { type: 'audio/wav' });
 
-            if (activeBlobUrl) {
-              URL.revokeObjectURL(activeBlobUrl);
-            }
-            activeBlobUrl = URL.createObjectURL(blob);
-
             const filename = `acoustic-sweep-${config.startFreq}Hz-${config.endFreq}Hz-${config.duration}s-${config.waveform}-${config.sweepMode}.wav`;
-            const link = document.createElement('a');
-            link.href = activeBlobUrl;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            window.downloadToolBlob(blob, filename);
 
             actionStatus.textContent = `WAV exported (${(wavBytes.length / 1024).toFixed(0)} KB).`;
           } catch (err) {
@@ -865,10 +808,12 @@
       };
       window.addEventListener('keydown', keyHandler);
 
-      // Lifecycle Cleanup on tool exit or navigation
-      window.activeToolCleanup?.();
-      window.activeToolCleanup = () => {
+      syncInputs();
+      resizeCanvas();
+
+      return () => {
         isDisposed = true;
+        clearTimeout(exportTimer);
         stopSweep(false);
         if (state.audioCtx) {
           try {
@@ -882,17 +827,8 @@
           resizeObserver.disconnect();
           resizeObserver = null;
         }
-        if (activeBlobUrl) {
-          URL.revokeObjectURL(activeBlobUrl);
-          activeBlobUrl = null;
-        }
         window.removeEventListener('keydown', keyHandler);
-        if (window.activeToolCleanup) window.activeToolCleanup = null;
       };
-
-      // Initial static layout
-      syncInputs();
-      resizeCanvas();
     }
   });
 })();

@@ -9,6 +9,7 @@ const loadedProjects = {};
 window.loadedProjects = loadedProjects;
 let cachedProjects = null;
 let currentGalleryPreviewCount = null;
+let unmountTool = null;
 
   // Constants
   const backLinkHTML = (label, href = '#', attributes = '') => `<a href="${href}" class="back-link" ${attributes}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>${label}</a>`;
@@ -145,9 +146,9 @@ let currentGalleryPreviewCount = null;
       return;
     }
 
-    if (window.activeToolCleanup) {
-      const cleanup = window.activeToolCleanup;
-      window.activeToolCleanup = null;
+    if (unmountTool) {
+      const cleanup = unmountTool;
+      unmountTool = null;
       cleanup();
     }
 
@@ -283,7 +284,7 @@ let currentGalleryPreviewCount = null;
     const title = tool ? tool.title : 'Tool not found';
     document.title = `${title} | Gabriel Yassin's Portfolio`;
     container.querySelector('#dynamic-content').innerHTML = `
-      <div class="tool-page${canonicalId === 'hash' ? ' hash-page' : canonicalId === 'resistor' ? ' resistor-page' : canonicalId === 'password' ? ' password-page' : ''}">
+      <div class="tool-page${tool?.pageClass ? ` ${tool.pageClass}` : ''}">
         <header class="tool-page-header">
           <h1>${title}</h1>
           <div class="tool-page-actions">
@@ -300,7 +301,8 @@ let currentGalleryPreviewCount = null;
     `;
     if (tool) {
       const content = container.querySelector('#dynamic-content');
-      tool.mount(content);
+      const cleanup = tool.mount(content);
+      if (typeof cleanup === 'function') unmountTool = cleanup;
       content.querySelector('[data-share-tool]').addEventListener('click', () => {
         const status = content.querySelector('.tool-share-status');
         const fallback = content.querySelector('.tool-share-fallback');
@@ -688,6 +690,9 @@ function handleProjectPageClick(e) {
     history.pushState(null, '', toolsNavigation.getAttribute('href'));
     renderContent();
     wireInteractions();
+    if (toolsNavigation.matches('.tool-catalog-card') && window.innerWidth <= CONFIG.MOBILE_BREAKPOINT) {
+      document.querySelector('#main-content .title-container')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
     return;
   }
 

@@ -14,29 +14,40 @@
 
   window.portfolioTools.set('world-clock', {
     title: 'World Clock',
+    pageClass: 'compact-tool-page',
     description: 'Check the current time across cities around the world.',
     getShareState: () => ({ city: state.active, zones: state.zones.join(',') }),
     render: () => `
       <section class="tool-workspace world-clock">
-        <section class="world-clock-face" aria-labelledby="world-clock-city">
-          <div class="world-clock-face-top"><span class="tool-eyebrow">Local time</span><span class="world-clock-sync" data-sync-status role="status" aria-live="polite">Checking online time…</span></div>
-          <h2 id="world-clock-city" data-active-city></h2>
-          <time class="world-clock-time" data-active-time aria-live="off">--:--:--</time>
-          <p class="world-clock-date" data-active-date></p>
-          <p class="world-clock-zone" data-active-zone></p>
-        </section>
-        <div class="world-clock-add">
-          <label for="world-clock-zone-select">Add a city</label>
-          <div class="world-clock-add-controls">
-            <select class="tool-control" id="world-clock-zone-select" data-zone-select></select>
-            <button type="button" class="tool-button tool-button-primary" data-add-zone>Add city</button>
+        <div class="tool-toolbar">
+          <div class="world-clock-add">
+            <select class="tool-control" aria-label="City to add" data-zone-select></select>
+            <button class="tool-button tool-button-primary" type="button" data-add-zone>Add city</button>
           </div>
-          <p class="tool-note">Times are shown in each city’s local timezone.</p>
+          <span class="tool-workspace-note" data-sync-status role="status">Checking online time…</span>
         </div>
-        <section class="world-clock-cities" aria-labelledby="world-clock-cities-title">
-          <div class="world-clock-cities-heading"><div><span class="tool-eyebrow">Your cities</span><h2 id="world-clock-cities-title">World clocks</h2></div><span class="world-clock-city-count" data-city-count></span></div>
-          <div class="world-clock-city-list" data-city-list></div>
-        </section>
+        <div class="tool-grid">
+          <section class="tool-pane" aria-labelledby="world-clock-active-title">
+            <h2 class="tool-pane-title" id="world-clock-active-title">Selected city</h2>
+            <div class="world-clock-face">
+              <h3 id="world-clock-city" data-active-city></h3>
+              <time class="world-clock-time" data-active-time aria-live="off">--:--:--</time>
+              <p class="tool-workspace-note" data-active-date></p>
+              <p class="tool-workspace-note" data-active-zone></p>
+              <button class="tool-button world-clock-expand" type="button" data-expand-clock>Fullscreen</button>
+              <span class="world-clock-mark" role="img" aria-label="GabiBrawl">𝕲 // 𝕭</span>
+            </div>
+          </section>
+          <section class="tool-pane" aria-labelledby="world-clock-cities-title">
+            <div class="world-clock-cities-heading">
+              <h2 class="tool-pane-title" id="world-clock-cities-title">Your cities</h2>
+              <span class="tool-workspace-note" data-city-count></span>
+            </div>
+            <div class="world-clock-city-list" data-city-list></div>
+          </section>
+        </div>
+        <div class="tool-footer tool-workspace-note">Syncs with UTCtime when available and uses your device clock as a fallback.</div>
+        <dialog class="world-clock-fullscreen" aria-labelledby="world-clock-city"></dialog>
       </section>`,
     mount(container) {
       const params = window.readToolState();
@@ -48,6 +59,10 @@
       if (!state.zones.includes(state.active)) state.zones.unshift(state.active);
 
       const root = container.querySelector('.world-clock');
+      const face = root.querySelector('.world-clock-face');
+      const faceHome = face.parentElement;
+      const expand = root.querySelector('[data-expand-clock]');
+      const fullscreenDialog = root.querySelector('.world-clock-fullscreen');
       const activeCity = root.querySelector('[data-active-city]');
       const activeTime = root.querySelector('[data-active-time]');
       const activeDate = root.querySelector('[data-active-date]');
@@ -61,6 +76,55 @@
       let syncInterval = 0;
       let tickInterval = 0;
       let syncController = null;
+      let changingFullscreen = false;
+      const canUseNativeFullscreen = document.fullscreenEnabled && typeof face.requestFullscreen === 'function';
+      expand.hidden = !canUseNativeFullscreen && typeof fullscreenDialog.showModal !== 'function';
+
+      function updateFullscreenButton() {
+        const expanded = document.fullscreenElement === face || fullscreenDialog.open;
+        expand.textContent = expanded ? 'Exit fullscreen' : 'Fullscreen';
+      }
+
+      function restoreClock() {
+        if (face.parentElement !== fullscreenDialog) return;
+        faceHome.append(face);
+        updateFullscreenButton();
+        if (face.isConnected) expand.focus({ preventScroll: true });
+      }
+
+      expand.addEventListener('click', async () => {
+        if (changingFullscreen) return;
+        if (fullscreenDialog.open) {
+          fullscreenDialog.close();
+          restoreClock();
+          return;
+        }
+        changingFullscreen = true;
+        try {
+          if (document.fullscreenElement === face) {
+            await document.exitFullscreen().catch(() => {});
+          } else {
+            try {
+              if (canUseNativeFullscreen) {
+                await face.requestFullscreen();
+                return;
+              }
+            } catch {
+              // A browser can restrict element fullscreen while still supporting a modal view.
+            }
+            if (!face.isConnected || typeof fullscreenDialog.showModal !== 'function') return;
+            fullscreenDialog.showModal();
+            fullscreenDialog.append(face);
+            updateFullscreenButton();
+            expand.focus({ preventScroll: true });
+          }
+        } finally {
+          changingFullscreen = false;
+        }
+      });
+
+      fullscreenDialog.addEventListener('close', restoreClock);
+      document.addEventListener('fullscreenchange', updateFullscreenButton);
 
       const currentTime = () => syncedClock
         ? syncedClock.unixMs + performance.now() - syncedClock.performanceMs
@@ -116,11 +180,12 @@
         try {
           const response = await fetch('https://utctime.app/api/now', { cache: 'no-store', signal: controller.signal });
           const payload = await response.json();
+          if (request !== syncRequest) return;
           window.recordUtcTimeApiResponse({ endpoint: 'https://utctime.app/api/now', receivedAt: new Date().toISOString(), status: response.status, payload });
           responseRecorded = true;
           if (!response.ok) throw new Error('Time service unavailable.');
           const unixMs = Number(payload.unix_ms ?? Number(payload.unix) * 1000);
-          if (!Number.isFinite(unixMs) || unixMs < 1 || request !== syncRequest) throw new Error('Invalid time response.');
+          if (!Number.isFinite(unixMs) || unixMs < 1) throw new Error('Invalid time response.');
           const receivedAt = performance.now();
           syncedClock = { unixMs: unixMs + (receivedAt - startedAt) / 2, performanceMs: receivedAt };
           syncStatus.textContent = 'Time synced online';
@@ -171,13 +236,15 @@
           tick();
         }
       });
-      window.activeToolCleanup = () => {
+      return () => {
         clearInterval(tickInterval);
         clearInterval(syncInterval);
         syncRequest++;
         syncController?.abort();
         syncedClock = null;
-        window.activeToolCleanup = null;
+        document.removeEventListener('fullscreenchange', updateFullscreenButton);
+        if (document.fullscreenElement === face) document.exitFullscreen().catch(() => {});
+        if (fullscreenDialog.open) fullscreenDialog.close();
       };
     }
   });

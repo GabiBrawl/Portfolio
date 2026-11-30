@@ -44,6 +44,7 @@
 
   window.portfolioTools.set('resistor', {
     title: 'Resistor Color Codes',
+    pageClass: 'resistor-page',
     description: 'Read a resistor’s color bands or find the bands for a resistance value.',
     getShareState: () => ({
       mode: state.mode, count: state.count, bands: state.bands.join(','),

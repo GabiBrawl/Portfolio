@@ -2,9 +2,11 @@
 
 Tools live here, separate from project posts. `registry.js` provides the shared registry, and `tools.css` styles the shared forms and results using the portfolio design tokens.
 
-Each tool gets a folder with its UI module and calculation logic. Register `{ title, description, render, mount, getShareState }` in `window.portfolioTools` under a stable URL name. `render()` returns markup; `mount(container)` attaches local interactions after rendering. Keep listeners within the rendered container so removing the view also removes its interactions. Module state can retain inputs during navigation without storing user content in the browser.
+Each tool gets a folder with its UI module and calculation logic. Register `{ title, description, render, mount, getShareState }` in `window.portfolioTools` under a stable URL name. `render()` returns markup and `mount(container)` attaches local interactions. A tool that starts timers, media streams, or document-level listeners can return a cleanup function from `mount()`. The app calls it before replacing the view. Bind local listeners within the rendered workspace so they leave with the view.
 
-Use `tool-workspace` for an open, borderless tool layout and shared `tool-form`, `tool-button`, and `tool-control` classes for controls. The app supplies compact cards and top back navigation. `window.copyToolText(text, status, fallbackField)` handles clipboard feedback and reveals/selects fallback output when needed. Bind listeners to elements inside the workspace, rather than the persistent `dynamic-content` container, so returning to a tool does not accumulate listeners.
+Set `pageClass: 'compact-tool-page'` to use the compact title and Share row. Inside `tool-workspace`, use `tool-toolbar` and `tool-footer` for the horizontal bars. A `tool-grid` with two `tool-pane` children provides the split layout and stacks on narrow screens. Use `tool-pane-title` for pane headings and `tool-form`, `tool-button`, and `tool-control` for inputs and actions.
+
+`window.copyToolText(text, status, fallbackField)` handles clipboard feedback and selects fallback text when needed. `window.downloadToolBlob(blob, filename)` starts a file download and revokes its temporary URL.
 
 The app also supplies a Share tool button. `getShareState()` returns a small object of URL-safe input values; `readToolState()` reads them from the link fragment. Tool modules validate values before restoring them. Share uses the native browser sheet when available, clipboard otherwise, and selectable text as a final fallback. Generating or typing does not rewrite browser history. The URL retains `?tools=name`, with shared state in the fragment.
 

@@ -7,26 +7,27 @@
 
   window.portfolioTools.set('hash', {
     title: 'Hash Generator',
+    pageClass: 'compact-tool-page hash-page',
     description: 'Create SHA checksums for text or local files without uploading them.',
     getShareState: () => ({ algorithm: state.algorithm, mode: state.mode }),
     render: () => `
       <section class="tool-workspace hash-tool">
-        <div class="hash-toolbar">
-          <div class="hash-switch" role="group" aria-label="Input type">
+        <div class="tool-toolbar">
+          <div class="tool-button-group" role="group" aria-label="Input type">
             <button class="tool-button" type="button" data-mode="text" aria-pressed="true" aria-controls="hash-text-source">Text</button>
             <button class="tool-button" type="button" data-mode="file" aria-pressed="false" aria-controls="hash-file-source">File</button>
           </div>
           <label class="hash-algorithm">Algorithm<select name="algorithm" form="hash-form" class="tool-control">${window.hashAlgorithms.map(algorithm => `<option value="${algorithm}">${algorithm}${algorithm === 'SHA-1' ? ' (legacy)' : ''}</option>`).join('')}</select></label>
         </div>
-        <div class="hash-grid">
-          <form id="hash-form" class="hash-pane hash-form">
+        <div class="tool-grid">
+          <form id="hash-form" class="tool-pane hash-form">
             <div id="hash-text-source" data-text-source>
-              <label class="hash-label" for="hash-text">Text to hash</label>
+              <label class="tool-pane-title" for="hash-text">Text to hash</label>
               <textarea id="hash-text" name="text" class="tool-control hash-editor" maxlength="1000000" spellcheck="false" placeholder="Type or paste text…" aria-describedby="hash-byte-count"></textarea>
               <p id="hash-byte-count" class="hash-note" data-text-count>0 UTF-8 bytes</p>
             </div>
             <div id="hash-file-source" data-file-source hidden>
-              <span class="hash-label">File to hash</span>
+              <span class="tool-pane-title">File to hash</span>
               <button class="hash-drop" type="button" data-drop aria-describedby="hash-file-info">
                 <span class="hash-drop-icon" aria-hidden="true">↓</span>
                 <strong data-browse-label>Choose a file</strong>
@@ -41,14 +42,14 @@
               <button class="tool-text-button" type="button" data-clear disabled>Clear</button>
             </div>
           </form>
-          <section class="hash-pane hash-results" aria-labelledby="hash-result-title">
-            <h2 class="hash-label" id="hash-result-title">Checksum</h2>
+          <section class="tool-pane" aria-labelledby="hash-result-title">
+            <h2 class="tool-pane-title" id="hash-result-title">Checksum</h2>
             <div class="hash-result-body">
               <p class="hash-empty" data-empty>Generate a hash to see the checksum here.</p>
               <textarea class="hash-output" data-output readonly aria-label="Hexadecimal checksum" spellcheck="false" hidden></textarea>
             </div>
             <div class="hash-actions hash-result-actions">
-              <div class="hash-switch" role="group" aria-label="Checksum format">
+              <div class="tool-button-group" role="group" aria-label="Checksum format">
                 <button class="tool-button" type="button" data-format="hex" aria-pressed="true">Hex</button>
                 <button class="tool-button" type="button" data-format="base64" aria-pressed="false">Base64</button>
               </div>
@@ -57,7 +58,7 @@
             <p class="hash-note hash-status" data-status role="status"></p>
           </section>
         </div>
-        <footer class="hash-footer hash-note"><span>Text and files stay on your device.</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> to generate</span></footer>
+        <footer class="tool-footer hash-note"><span>Text and files stay on your device.</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> to generate</span></footer>
       </section>`,
     mount(container) {
       const params = window.readToolState();

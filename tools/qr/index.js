@@ -1,94 +1,141 @@
 (function () {
   'use strict';
 
-  const state = { stream: null, timer: 0, active: false };
   const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
   const MAX_DIMENSION = 1600;
+  const EMPTY_RESULT = 'Scan a QR code to see its contents.';
 
   window.portfolioTools.set('qr', {
     title: 'QR Scanner',
+    pageClass: 'compact-tool-page',
     description: 'Scan a QR code with your camera or from an image on your device.',
     render: () => `
       <section class="tool-workspace qr-tool">
-        <p class="qr-intro">Scan a code with your camera, choose an image, or paste a copied image. Decoding stays on this device.</p>
-        <div class="qr-mode-switch" role="group" aria-label="Choose a scan method">
-          <button type="button" class="tool-button" data-mode="camera" aria-pressed="true">Use camera</button>
-          <button type="button" class="tool-button" data-mode="image" aria-pressed="false">Choose image</button>
-        </div>
-        <section class="qr-scan-panel" data-panel="camera" aria-label="Camera scanner">
-          <div class="qr-camera-stage is-idle">
-            <video data-video autoplay muted playsinline aria-label="Live camera preview" hidden></video>
-            <div class="qr-camera-placeholder" data-camera-placeholder><span aria-hidden="true" class="qr-camera-icon">⌗</span><p>Ready to scan?</p><span>Allow camera access to find a QR code.</span><button type="button" class="tool-button tool-button-primary" data-start-camera>Start camera</button></div>
-            <button type="button" class="tool-button qr-stop-camera" data-stop-camera hidden>Stop camera</button>
-            <span class="qr-scan-frame" aria-hidden="true"></span>
+        <div class="tool-toolbar">
+          <div class="tool-button-group" role="group" aria-label="Scan source">
+            <button type="button" class="tool-button" data-mode="camera" aria-pressed="true">Camera</button>
+            <button type="button" class="tool-button" data-mode="image" aria-pressed="false">Image</button>
           </div>
-          <p class="tool-note qr-camera-note">Camera access requires permission and a secure connection (HTTPS).</p>
-        </section>
-        <section class="qr-scan-panel" data-panel="image" aria-label="Scan an image" hidden>
-          <label class="qr-upload-zone">
-            <input type="file" data-image accept="image/*">
-            <span class="qr-upload-icon" aria-hidden="true">＋</span>
-            <span class="qr-upload-title">Choose an image to scan</span>
-            <span class="tool-note">PNG, JPEG, WebP · up to 10 MB</span>
-            <span class="qr-paste-hint">or paste an image with Ctrl+V / ⌘V</span>
+          <label class="qr-toolbar-select qr-camera-picker" hidden>
+            Camera
+            <select class="tool-control" data-camera-select>
+              <option value="">Automatic (rear preferred)</option>
+              <option value="front">Front-facing</option>
+              <option value="rear">Rear-facing</option>
+              <optgroup label="Available cameras" data-camera-devices hidden></optgroup>
+            </select>
           </label>
-          <img class="qr-image-preview" data-image-preview alt="Selected image" hidden>
-        </section>
-        <p class="tool-status qr-status" data-status role="status" aria-live="polite">Ready to scan.</p>
-        <section class="qr-result" data-result hidden aria-labelledby="qr-result-title" aria-live="polite">
-          <div class="qr-result-heading">
-            <div><span class="tool-eyebrow">Scan result</span><h3 id="qr-result-title">QR code found</h3></div>
-            <button type="button" class="tool-button" data-clear-result>Scan another</button>
-          </div>
-          <div class="qr-wifi-details" data-wifi-details hidden>
-            <div class="qr-wifi-row"><span>Network</span><strong data-wifi-ssid></strong></div>
-            <div class="qr-wifi-row"><span>Security</span><strong data-wifi-security></strong></div>
-            <div class="qr-wifi-row qr-wifi-password-row" data-wifi-password-row hidden><span>Password</span><div><code data-wifi-password></code><button type="button" class="qr-password-toggle" data-wifi-toggle aria-pressed="false">Show</button></div></div>
-          </div>
-          <pre class="qr-output" data-output aria-label="Decoded QR code content"></pre>
-          <div class="qr-result-actions">
-            <button type="button" class="tool-button" data-copy-result>Copy result</button>
-            <a class="tool-button qr-open-link" data-open-link target="_blank" rel="noopener noreferrer" hidden>Open link</a>
-          </div>
-        </section>
-        <textarea class="sr-only" data-copy-fallback readonly aria-label="Decoded QR code content to copy"></textarea>
+        </div>
+        <div class="tool-grid">
+          <section class="tool-pane" aria-labelledby="qr-source-title">
+            <h2 id="qr-source-title" class="tool-pane-title">Scan source</h2>
+            <div data-panel="camera">
+              <div class="qr-camera-stage">
+                <video data-video autoplay muted playsinline aria-label="Live camera preview" hidden></video>
+                <div class="qr-camera-placeholder" data-camera-placeholder>
+                  <span class="qr-grid-icon" aria-hidden="true">⌗</span>
+                  <p>Ready to scan?</p>
+                  <button type="button" class="tool-button tool-button-primary" data-start-camera>Start camera</button>
+                </div>
+                <button type="button" class="tool-button qr-flip-camera" data-flip-camera>Flip camera</button>
+                <button type="button" class="tool-button qr-stop-camera" data-stop-camera hidden>Stop camera</button>
+                <span class="qr-scan-frame" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div data-panel="image" hidden>
+              <label class="qr-upload-zone">
+                <input type="file" data-image accept="image/*">
+                <span class="qr-upload-title">Choose an image to scan</span>
+                <span class="tool-workspace-note">PNG, JPEG, WebP · up to 10 MB</span>
+              </label>
+              <img class="qr-image-preview" data-image-preview alt="Selected image" hidden>
+            </div>
+            <p class="tool-status qr-status" data-status role="status"></p>
+          </section>
+          <section class="tool-pane" aria-labelledby="qr-results-title">
+            <h2 id="qr-results-title" class="tool-pane-title">Result</h2>
+            <div class="qr-result-body">
+              <div class="qr-result-content">
+                <p class="qr-empty tool-workspace-note" data-empty-result role="status">${EMPTY_RESULT}</p>
+                <div class="qr-decoded" data-result role="region" aria-labelledby="qr-result-title" tabindex="0" hidden>
+                  <h3 id="qr-result-title" class="qr-result-heading"></h3>
+                  <div class="qr-wifi-details" data-wifi-details hidden>
+                    <div class="qr-wifi-row"><span>SSID</span><div><code data-wifi-ssid></code><button type="button" class="qr-text-action" data-copy-ssid>Copy SSID</button></div></div>
+                    <div class="qr-wifi-row"><span>Security</span><strong data-wifi-security></strong></div>
+                    <div class="qr-wifi-row" data-wifi-password-row hidden><span>Password</span><div><code data-wifi-password></code><button type="button" class="qr-text-action" data-wifi-toggle aria-pressed="false">Show</button><button type="button" class="qr-text-action" data-copy-password>Copy password</button></div></div>
+                  </div>
+                  <p class="qr-domain tool-workspace-note" data-domain hidden>Domain <bdi data-hostname></bdi></p>
+                  <pre class="qr-output" data-output aria-label="Decoded QR code content"></pre>
+                </div>
+              </div>
+              <div class="qr-result-actions" hidden>
+                <button type="button" class="tool-button" data-copy-result>Copy result</button>
+                <a class="tool-button qr-open-link" data-open-link target="_blank" rel="noopener noreferrer" hidden>Open link</a>
+              </div>
+            </div>
+            <p class="tool-status qr-status" data-result-status role="status"></p>
+            <details class="qr-copy-fallback">
+              <summary>Copy manually</summary>
+              <textarea class="tool-control" data-copy-fallback readonly rows="2" aria-label="QR code content to copy"></textarea>
+            </details>
+          </section>
+        </div>
+        <div class="tool-footer tool-workspace-note">
+          <span>Camera frames and images stay on your device.</span>
+          <span>Paste an image with <kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd></span>
+        </div>
         <canvas class="qr-canvas" data-canvas hidden></canvas>
       </section>`,
     mount(container) {
-      // Run any previous tool's cleanup, then reset shared state to a clean baseline.
-      window.activeToolCleanup?.();
-      state.stream = null; state.timer = 0; state.active = false;
-      window.activeToolCleanup = null;
 
       const root = container.querySelector('.qr-tool');
       const video = root.querySelector('[data-video]');
       const canvas = root.querySelector('[data-canvas]');
       const context = canvas.getContext('2d', { willReadFrequently: true });
       const status = root.querySelector('[data-status]');
+      const resultStatus = root.querySelector('[data-result-status]');
+      const emptyResult = root.querySelector('[data-empty-result]');
       const result = root.querySelector('[data-result]');
       const output = root.querySelector('[data-output]');
       const copyFallback = root.querySelector('[data-copy-fallback]');
+      const copyDetails = copyFallback.closest('details');
+      const copyResult = root.querySelector('[data-copy-result]');
+      const resultActions = copyResult.parentElement;
       const openLink = root.querySelector('[data-open-link]');
+      const domain = root.querySelector('[data-domain]');
+      const hostname = root.querySelector('[data-hostname]');
       const resultTitle = root.querySelector('#qr-result-title');
       const wifiDetails = root.querySelector('[data-wifi-details]');
       const wifiSsid = root.querySelector('[data-wifi-ssid]');
+      const copySsid = root.querySelector('[data-copy-ssid]');
       const wifiSecurity = root.querySelector('[data-wifi-security]');
       const wifiPasswordRow = root.querySelector('[data-wifi-password-row]');
       const wifiPassword = root.querySelector('[data-wifi-password]');
       const wifiToggle = root.querySelector('[data-wifi-toggle]');
       const imagePreview = root.querySelector('[data-image-preview]');
+      const imageInput = root.querySelector('[data-image]');
       const cameraStage = root.querySelector('.qr-camera-stage');
-      const cameraNote = root.querySelector('.qr-camera-note');
-      cameraStage.append(result);
+      const cameraPlaceholder = root.querySelector('[data-camera-placeholder]');
+      const startButton = root.querySelector('[data-start-camera]');
+      const stopButton = root.querySelector('[data-stop-camera]');
+      const cameraSelect = root.querySelector('[data-camera-select]');
+      const cameraPicker = cameraSelect.closest('label');
+      const cameraDevices = root.querySelector('[data-camera-devices]');
+      const mediaDevices = navigator.mediaDevices;
+      cameraPicker.hidden = !mediaDevices?.getUserMedia;
+      let stream = null;
+      let scanTimer = 0;
+      let cameraActive = false;
       let imageURL = null;
       let cameraRequestId = 0;
       let imageRequestId = 0;
       let activeMode = 'camera';
       let resultValue = '';
+      let wifiResult = null;
 
       function parseWifiPayload(value) {
         if (!value.startsWith('WIFI:')) return null;
-        const fields = {};
+        const fields = Object.create(null);
         let key = '';
         let fieldValue = '';
         let readingValue = false;
@@ -112,90 +159,97 @@
         }
         if (escaped) (readingValue ? fieldValue += '\\' : key += '\\');
         saveField();
-        return Object.prototype.hasOwnProperty.call(fields, 'S') || Object.prototype.hasOwnProperty.call(fields, 'P')
+        return 'S' in fields || 'P' in fields
           ? { ssid: fields.S || '', security: fields.T || '', password: fields.P || '' }
           : null;
       }
 
-      function stopCamera(updateStatus = true) {
+      function stopCamera() {
         cameraRequestId++;
-        state.active = false;
-        if (state.timer) clearTimeout(state.timer);
-        state.timer = 0;
-        if (state.stream) state.stream.getTracks().forEach(track => track.stop());
-        state.stream = null;
+        cameraActive = false;
+        clearTimeout(scanTimer);
+        stream?.getTracks().forEach(track => track.stop());
+        stream = null;
         video.srcObject = null;
         video.hidden = true;
         cameraStage.classList.remove('is-active');
-        cameraStage.classList.add('is-idle');
-        root.querySelector('[data-camera-placeholder]').hidden = false;
-        root.querySelector('[data-start-camera]').hidden = false;
-        root.querySelector('[data-start-camera]').disabled = false;
-        root.querySelector('[data-stop-camera]').hidden = true;
-        if (updateStatus && status.isConnected) status.textContent = 'Camera stopped.';
+        cameraPlaceholder.hidden = false;
+        startButton.disabled = false;
+        cameraSelect.disabled = false;
+        stopButton.hidden = true;
       }
 
       function clearResult() {
+        emptyResult.hidden = false;
+        emptyResult.textContent = EMPTY_RESULT;
         result.hidden = true;
         output.textContent = '';
         output.hidden = false;
-        resultTitle.textContent = 'QR code found';
+        resultTitle.textContent = '';
         wifiDetails.hidden = true;
+        wifiSsid.textContent = '';
+        wifiSecurity.textContent = '';
         wifiPasswordRow.hidden = true;
         wifiPassword.textContent = '';
-        delete wifiPassword.dataset.value;
         wifiToggle.textContent = 'Show';
         wifiToggle.setAttribute('aria-pressed', 'false');
-        wifiToggle.hidden = false;
         resultValue = '';
+        wifiResult = null;
         copyFallback.value = '';
+        copyDetails.open = false;
+        resultActions.hidden = true;
         openLink.hidden = true;
         openLink.removeAttribute('href');
-        cameraStage.hidden = false;
-        cameraStage.classList.remove('has-result');
-        cameraNote.hidden = false;
-        root.querySelector('[data-camera-placeholder]').hidden = false;
-        status.hidden = false;
+        domain.hidden = true;
+        hostname.textContent = '';
+        status.textContent = '';
+        resultStatus.textContent = '';
       }
 
       function showResult(value) {
-        stopCamera(false);
-        cameraStage.hidden = activeMode !== 'camera';
-        cameraNote.hidden = activeMode === 'camera';
-        if (activeMode === 'camera') {
-          cameraStage.classList.add('has-result');
-          root.querySelector('[data-camera-placeholder]').hidden = true;
-        }
+        stopCamera();
         resultValue = value;
-        const wifi = parseWifiPayload(value);
-        if (wifi) {
-          resultTitle.textContent = 'Wi-Fi network';
-          wifiSsid.textContent = wifi.ssid || 'Hidden network';
-          wifiSecurity.textContent = wifi.security ? wifi.security.toUpperCase() : 'Open network';
+        wifiResult = parseWifiPayload(value);
+        if (wifiResult) {
+          resultTitle.textContent = 'Wi-Fi';
+          wifiSsid.textContent = wifiResult.ssid || 'Hidden network';
+          copySsid.disabled = !wifiResult.ssid;
+          wifiSecurity.textContent = wifiResult.security ? wifiResult.security.toUpperCase() : 'Open network';
           wifiDetails.hidden = false;
-          wifiPasswordRow.hidden = !wifi.password;
+          wifiPasswordRow.hidden = !wifiResult.password;
           wifiPassword.textContent = '••••••••';
-          wifiPassword.dataset.value = wifi.password;
           output.hidden = true;
-          openLink.hidden = true;
-          wifiToggle.hidden = !wifi.password;
         } else {
+          const url = getWebURL(value);
           output.textContent = value;
-          output.hidden = false;
-          wifiDetails.hidden = true;
+          if (url) {
+            resultTitle.textContent = 'URL';
+            hostname.textContent = url.hostname;
+            domain.hidden = false;
+            openLink.href = url.href;
+            openLink.hidden = false;
+          } else {
+            const isContact = /^(?:BEGIN:VCARD(?:\r?\n|$)|MECARD:|BIZCARD:)/i.test(value.trim());
+            resultTitle.textContent = isContact ? 'Contact' : 'Text';
+          }
         }
-        copyFallback.value = value;
+        resultActions.hidden = false;
+        emptyResult.hidden = true;
         result.hidden = false;
-        status.hidden = true;
+        result.scrollTop = 0;
+        status.textContent = '';
+        resultStatus.classList.add('sr-only');
+        resultStatus.textContent = resultTitle.textContent + '.';
+        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function getWebURL(value) {
         try {
           const url = new URL(value);
-          if (url.protocol === 'https:' || url.protocol === 'http:') {
-            openLink.href = url.href;
-            openLink.textContent = `Open ${url.hostname}`;
-            openLink.hidden = false;
-          }
-        } catch { /* Scanned content can be text or a non-web URL. */ }
-        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+        } catch {
+          return null;
+        }
       }
 
       function decodePixels(source) {
@@ -211,72 +265,120 @@
       }
 
       function scanFrame() {
-        if (!state.active || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return scheduleFrame();
+        if (!cameraActive || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return scheduleFrame();
         try {
           const code = decodePixels(video);
           if (code) return showResult(code.data);
         } catch (error) {
           status.textContent = `Could not read the camera frame: ${error.message}`;
-          return stopCamera(false);
+          return stopCamera();
         }
         scheduleFrame();
       }
 
       function scheduleFrame() {
-        if (!state.active) return;
-        state.timer = setTimeout(scanFrame, 220);
+        if (cameraActive) scanTimer = setTimeout(scanFrame, 220);
       }
 
-      async function startCamera() {
+      async function refreshCameraDevices(requestId) {
+        if (!mediaDevices?.enumerateDevices) return;
+        let devices;
+        try {
+          devices = await mediaDevices.enumerateDevices();
+        } catch {
+          return;
+        }
+        if (requestId !== cameraRequestId) return;
+        const cameras = devices.filter(device => device.kind === 'videoinput' && device.deviceId);
+        const selection = cameraSelect.value;
+        cameraDevices.replaceChildren();
+        cameraDevices.hidden = cameras.length < 2;
+        if (cameras.length < 2) return;
+        cameras.forEach((device, index) => {
+          cameraDevices.append(new Option(device.label || `Camera ${index + 1}`, `device:${device.deviceId}`));
+        });
+        if ([...cameraSelect.options].some(option => option.value === selection)) cameraSelect.value = selection;
+      }
+
+      async function startCamera({ previousSelection, restoring = false } = {}) {
         clearResult();
         if (!window.jsQR) { status.textContent = 'The QR decoder did not load. Reload the page and try again.'; return; }
-        if (!navigator.mediaDevices?.getUserMedia) {
+        if (!mediaDevices?.getUserMedia) {
           status.textContent = window.isSecureContext
             ? 'Camera access is not available in this browser. Choose an image instead.'
             : 'Camera scanning needs a secure HTTPS connection. Choose an image instead.';
           return;
         }
-        stopCamera(false);
+        stopCamera();
         const requestId = cameraRequestId;
-        root.querySelector('[data-start-camera]').disabled = true;
+        const selection = cameraSelect.value;
+        const videoConstraints = {
+          '': { facingMode: { ideal: 'environment' } },
+          front: { facingMode: { exact: 'user' } },
+          rear: { facingMode: { exact: 'environment' } }
+        };
+        const camera = selection.startsWith('device:')
+          ? { deviceId: { exact: selection.slice('device:'.length) } }
+          : videoConstraints[selection];
+        startButton.disabled = true;
+        cameraSelect.disabled = true;
         status.textContent = 'Waiting for camera permission…';
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-          if (requestId !== cameraRequestId) { stream.getTracks().forEach(track => track.stop()); return; }
-          state.stream = stream;
-          video.srcObject = state.stream;
+          const openedStream = await mediaDevices.getUserMedia({ video: camera, audio: false });
+          if (requestId !== cameraRequestId) { openedStream.getTracks().forEach(track => track.stop()); return; }
+          stream = openedStream;
+          video.srcObject = stream;
           await video.play();
           if (requestId !== cameraRequestId) return;
-          state.active = true;
+          cameraActive = true;
+          cameraSelect.disabled = false;
           video.hidden = false;
-          root.querySelector('[data-camera-placeholder]').hidden = true;
+          cameraPlaceholder.hidden = true;
           cameraStage.classList.add('is-active');
-          cameraStage.classList.remove('is-idle');
-          root.querySelector('[data-start-camera]').hidden = true;
-          root.querySelector('[data-stop-camera]').hidden = false;
-          status.textContent = 'Camera is on. Point it at a QR code.';
+          stopButton.hidden = false;
+          status.textContent = restoring
+            ? 'The other camera is unavailable. Point the current camera at a QR code.'
+            : 'Camera is on. Point it at a QR code.';
           scheduleFrame();
+          refreshCameraDevices(requestId);
         } catch (error) {
           if (requestId !== cameraRequestId) return;
-          stopCamera(false);
-          status.textContent = error.name === 'NotAllowedError'
-            ? 'Camera permission was denied. Allow camera access in your browser settings or choose an image.'
-            : error.name === 'NotFoundError'
-              ? 'No camera was found on this device. Choose an image instead.'
-              : 'Could not start the camera. Check its permission and try again.';
+          stopCamera();
+          const unavailable = ['NotFoundError', 'OverconstrainedError'].includes(error.name);
+          if (previousSelection !== undefined) {
+            cameraSelect.value = previousSelection;
+            if (unavailable) return startCamera({ restoring: true });
+          }
+          if (error.name === 'NotAllowedError') {
+            status.textContent = 'Camera permission was denied. Allow camera access in your browser settings or choose an image.';
+          } else if (selection && unavailable) {
+            status.textContent = 'The selected camera is unavailable. Try Automatic or choose an image.';
+          } else if (error.name === 'NotFoundError') {
+            status.textContent = 'No camera was found on this device. Choose an image instead.';
+          } else {
+            status.textContent = 'Could not start the camera. Check its permission and try again.';
+          }
         }
+      }
+
+      function flipCamera() {
+        if (!cameraActive) return;
+        const previousSelection = cameraSelect.value;
+        const facingMode = stream.getVideoTracks()[0]?.getSettings?.()?.facingMode;
+        const isFront = facingMode ? facingMode === 'user' : previousSelection === 'front';
+        cameraSelect.value = isFront ? 'rear' : 'front';
+        startCamera({ previousSelection });
       }
 
       async function scanImage(file, source = 'file') {
         const requestId = ++imageRequestId;
         clearResult();
-        if (!file) return;
+        clearImagePreview();
         if (!file.type.startsWith('image/')) { status.textContent = 'Choose an image file to scan.'; return; }
         if (file.size > MAX_IMAGE_SIZE) { status.textContent = 'That image is over 10 MB. Choose a smaller image.'; return; }
         if (!window.jsQR) { status.textContent = 'The QR decoder did not load. Reload the page and try again.'; return; }
-        stopCamera(false);
+        stopCamera();
         status.textContent = source === 'clipboard' ? 'Scanning pasted image…' : 'Scanning image…';
-        if (imageURL) URL.revokeObjectURL(imageURL);
         imageURL = URL.createObjectURL(file);
         imagePreview.src = imageURL;
         imagePreview.hidden = false;
@@ -296,32 +398,53 @@
             const code = decodePixels(image);
             if (code) return showResult(code.data);
           }
-          status.textContent = 'No QR code found. Try a clearer, well-lit image with the whole code visible.';
+          status.textContent = '';
+          emptyResult.textContent = 'No QR code found. Try a clearer, well-lit image with the whole code visible.';
+          emptyResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } catch {
           if (requestId === imageRequestId) status.textContent = 'This image could not be read. Try another image format or file.';
         }
       }
 
+      function clearImagePreview() {
+        if (imageURL) URL.revokeObjectURL(imageURL);
+        imageURL = null;
+        imagePreview.removeAttribute('src');
+        imagePreview.hidden = true;
+      }
+
       function selectMode(mode) {
+        if (mode === activeMode) {
+          if (mode === 'camera' && !cameraActive && !startButton.disabled) startCamera();
+          return;
+        }
+        clearImagePreview();
         activeMode = mode;
         imageRequestId++;
         root.querySelectorAll('[data-mode]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.mode === mode)));
         root.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== mode; });
-        (mode === 'camera' ? cameraStage : root.querySelector(`[data-panel="${mode}"]`)).append(result);
+        cameraPicker.hidden = mode !== 'camera' || !mediaDevices?.getUserMedia;
         clearResult();
-        if (mode === 'camera') {
-          if (!state.active) startCamera();
-          else status.textContent = 'Camera is on. Point it at a QR code.';
-        } else {
-          stopCamera(false);
-          status.textContent = 'Choose an image that contains a QR code.';
-        }
+        if (mode === 'camera') startCamera();
+        else stopCamera();
       }
 
       root.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => selectMode(button.dataset.mode)));
-      root.querySelector('[data-start-camera]').addEventListener('click', startCamera);
-      root.querySelector('[data-stop-camera]').addEventListener('click', () => stopCamera());
-      root.querySelector('[data-image]').addEventListener('change', event => scanImage(event.target.files[0]));
+      startButton.addEventListener('click', () => startCamera());
+      stopButton.addEventListener('click', () => {
+        stopCamera();
+        status.textContent = '';
+        startButton.focus();
+      });
+      root.querySelector('[data-flip-camera]').addEventListener('click', flipCamera);
+      cameraSelect.addEventListener('change', () => {
+        if (cameraActive) startCamera();
+      });
+      imageInput.addEventListener('change', () => {
+        const [file] = imageInput.files;
+        imageInput.value = '';
+        if (file) scanImage(file);
+      });
       function handlePaste(event) {
         if (!root.isConnected || !event.clipboardData) return;
         const target = event.target;
@@ -334,31 +457,40 @@
         scanImage(file, 'clipboard');
       }
       document.addEventListener('paste', handlePaste);
-      root.querySelector('[data-copy-result]').addEventListener('click', () => { status.hidden = false; window.copyToolText(resultValue, status, copyFallback); });
+      function copyValue(value) {
+        resultStatus.textContent = '';
+        resultStatus.classList.remove('sr-only');
+        copyDetails.open = false;
+        copyFallback.value = value;
+        window.copyToolText(value, resultStatus, copyFallback);
+      }
+      copyResult.addEventListener('click', () => copyValue(resultValue));
+      copySsid.addEventListener('click', () => copyValue(wifiResult.ssid));
+      root.querySelector('[data-copy-password]').addEventListener('click', () => copyValue(wifiResult.password));
       wifiToggle.addEventListener('click', () => {
         const revealed = wifiToggle.getAttribute('aria-pressed') !== 'true';
         wifiToggle.setAttribute('aria-pressed', String(revealed));
         wifiToggle.textContent = revealed ? 'Hide' : 'Show';
-        wifiPassword.textContent = revealed ? wifiPassword.dataset.value : '••••••••';
-      });
-      root.querySelector('[data-clear-result]').addEventListener('click', () => {
-        imageRequestId++;
-        clearResult();
-        status.textContent = activeMode === 'camera' ? 'Starting the camera again…' : 'Choose another image to scan.';
-        if (activeMode === 'camera') startCamera();
-        if (imageURL) { URL.revokeObjectURL(imageURL); imageURL = null; }
-        imagePreview.removeAttribute('src');
-        imagePreview.hidden = true;
-        root.querySelector('[data-image]').value = '';
+        wifiPassword.textContent = revealed ? wifiResult.password : '••••••••';
       });
 
-      window.activeToolCleanup = () => {
-        stopCamera(false);
-        document.removeEventListener('paste', handlePaste);
-        if (imageURL) URL.revokeObjectURL(imageURL);
-        window.activeToolCleanup = null;
-      };
+      function handlePageHide() {
+        if (cameraActive || startButton.disabled) {
+          stopCamera();
+          status.textContent = '';
+        }
+      }
+      window.addEventListener('pagehide', handlePageHide);
+      refreshCameraDevices(cameraRequestId);
       if (!window.jsQR) status.textContent = 'The QR decoder did not load. Reload the page and try again.';
+
+      return () => {
+        imageRequestId++;
+        stopCamera();
+        document.removeEventListener('paste', handlePaste);
+        window.removeEventListener('pagehide', handlePageHide);
+        clearImagePreview();
+      };
     }
   });
 })();
