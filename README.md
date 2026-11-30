@@ -16,6 +16,11 @@ A modern, interactive and opinionated portfolio by me, for me, showcasing my pro
 - **Fonts**: Google Fonts (Special Gothic Condensed/Expanded One)
 - **Icons**: Custom SVG cursor hands
 
+## Deployment
+
+Set **Settings > Pages > Build and deployment > Source** to **GitHub Actions**.
+Pushes to `main` build and deploy the static site. The workflow sets `IS_DEVELOPMENT` to `false` in the Pages artifact and generates `hashes.txt` from the files in that artifact.
+
 ## License
 
 See [LICENSE](LICENSE) file.

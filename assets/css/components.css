@@ -293,74 +293,68 @@ a.large {
   color: var(--background);
 }
 
-/* Diagnostics-selectable treatments for the sidebar Tools toggle. */
+.tools-beta {
+  margin-inline-start: 0.2em;
+  font: 600 0.625rem / 1 Arial, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: super;
+  opacity: 0.8;
+}
+
+.tools-link-label {
+  position: relative;
+}
+
+.tools-link-label .tools-beta {
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block-start: -0.15em;
+  font-size: 0.75rem;
+  text-transform: none;
+}
+
+/* Diagnostics-selectable idle/active treatments for the sidebar Tools toggle. */
 #tools-link {
   position: relative;
   isolation: isolate;
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease, color 220ms ease;
 }
 
-body[data-tools-toggle-style="signal"] #tools-link {
-  background: var(--primary);
-  color: var(--background);
-  border-color: var(--primary);
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--primary) 45%, transparent);
-  font-weight: bold;
-  letter-spacing: 1px;
+body[data-tools-toggle-style="signal"] #tools-link[aria-current="page"] {
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--primary) 45%, transparent);
 }
-
-body[data-tools-toggle-style="signal"] #tools-link::before {
-  content: '◈';
-  margin-right: 8px;
-}
-
-@media (hover: hover) { body[data-tools-toggle-style="signal"] #tools-link:hover { background: var(--background); color: var(--primary); } }
 
 body[data-tools-toggle-style="terminal"] #tools-link {
   border-style: dashed;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: .9rem;
-  font-weight: bold;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  background-clip: padding-box;
 }
 
-body[data-tools-toggle-style="terminal"] #tools-link::before {
-  content: '>_ ';
+body[data-tools-toggle-style="terminal"] #tools-link[aria-current="page"] {
+  border-color: #77e2b4;
 }
 
-body[data-tools-toggle-style="badge"] #tools-link {
-  background: var(--primary);
-  color: var(--background);
-  box-shadow: inset 0 -5px 0 var(--background);
-  font-weight: bold;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+body[data-tools-toggle-style="prism-edge"] #tools-link[aria-current="page"] {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--primary), var(--primary)) padding-box,
+    linear-gradient(90deg, #ffab07, #ff4f87, #73a7ff, #ba7cff, #ffab07) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: tools-prism-edge 4s linear infinite;
 }
 
-body[data-tools-toggle-style="badge"] #tools-link::before {
-  content: '///';
-  margin-right: 7px;
+body[data-tools-toggle-style="flare"] #tools-link[aria-current="page"] {
+  border-color: #ff4f87;
+  box-shadow: 0 0 8px rgb(255 79 135 / 40%);
 }
 
-@media (hover: hover) { body[data-tools-toggle-style="badge"] #tools-link:hover { background: var(--background); color: var(--primary); } }
-
-body[data-tools-toggle-style="circuit"] #tools-link {
-  background: linear-gradient(90deg, var(--primary) 0 7px, var(--background) 7px 100%);
-  box-shadow: inset 0 0 0 3px var(--background), inset 0 0 0 5px var(--primary);
-  font-weight: bold;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+@keyframes tools-prism-edge {
+  to { background-position: 0 0, 150% 0; }
 }
 
-body[data-tools-toggle-style="circuit"] #tools-link::before {
-  content: '[ ';
+@media (prefers-reduced-motion: reduce) {
+  body[data-tools-toggle-style="prism-edge"] #tools-link[aria-current="page"] { animation: none; }
 }
-
-body[data-tools-toggle-style="circuit"] #tools-link::after {
-  content: ' ]';
-}
-
-@media (hover: hover) { body[data-tools-toggle-style="circuit"] #tools-link:hover { background: var(--primary); color: var(--background); } }
 
 .social-row {
   display: flex;

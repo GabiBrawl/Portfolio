@@ -163,7 +163,9 @@ let currentGalleryPreviewCount = null;
 
     const heading = container.querySelector('.title-container h2');
     const isTools = view.mode === 'tools' || view.mode === 'tool';
-    if (heading) heading.textContent = isTools ? 'Tools' : 'My Projects';
+    if (heading) {
+      heading.innerHTML = isTools ? 'Tools <span class="tools-beta">Beta</span>' : 'My Projects';
+    }
     const toolsLink = document.getElementById('tools-link');
     if (isTools) {
       toolsLink?.setAttribute('aria-current', 'page');
@@ -190,16 +192,88 @@ let currentGalleryPreviewCount = null;
 
   function renderToolsView(container) {
     document.title = "Tools | Gabriel Yassin's Portfolio";
+    const catalog = [
+      { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
+      { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
+      { id: 'totp', category: 'Security', code: 'SEC', availability: 'Local', tags: ['TOTP', '2FA', 'Base32', 'Authenticator'] },
+      { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
+      { id: 'sweep', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Frequency sweep', 'Waveforms', 'WAV'] },
+      { id: 'resistor', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Resistance', 'Ohms', 'Color bands', 'Tolerance'] },
+      { id: 'palette', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Color palette', 'Hex', 'CSS'] },
+      { id: 'text', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Unicode', 'Typography', 'Fonts'] },
+      { id: 'invisible', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Blank text', 'Unicode', 'Zero-width space'] },
+      { id: 'base64', category: 'Codes', code: 'COD', availability: 'Local', tags: ['Base64', 'Base64URL', 'UTF-8', 'Encoding', 'Decoding'] },
+      { id: 'qr-generator', category: 'Codes', code: 'COD', availability: 'Local', tags: ['QR code', 'Wi-Fi', 'PNG', 'SVG'] },
+      { id: 'qr', category: 'Codes', code: 'COD', availability: 'Camera', tags: ['QR code', 'QR decoder', 'Webcam'] },
+      { id: 'world-clock', category: 'Time', code: 'TIM', availability: 'Online', tags: ['Time zones', 'UTC', 'IANA'] }
+    ].map(entry => ({ ...entry, tool: window.portfolioTools.get(entry.id) })).filter(entry => entry.tool);
+    const categories = [...new Set(catalog.map(entry => entry.category))];
+    const card = (entry, index) => `
+      <a class="tool-card tool-catalog-card" href="?tools=${encodeURIComponent(entry.id)}" data-tools-navigation data-category="${entry.category}" data-searchable="${entry.tool.title} ${entry.tool.description} ${entry.category} ${entry.tags.join(' ')}" aria-label="Open ${entry.tool.title}">
+        <div class="tool-card-heading"><div><span class="tool-card-code">${entry.code}-${String(index + 1).padStart(2, '0')}</span><h3>${entry.tool.title}</h3></div><span class="tool-card-tag">${entry.availability}</span></div>
+        <p>${entry.tool.description}</p>
+        <div class="tags tool-card-topics">${entry.tags.map(tag => `<span>${tag}</span>`).join('')}</div>
+      </a>`;
+
     container.querySelector('#dynamic-content').innerHTML = `
-      <div class="tools-grid">
-        ${Array.from(window.portfolioTools, ([id, tool]) => `
-        <a class="tool-card" href="?tools=${encodeURIComponent(id)}" data-tools-navigation>
-          <div class="tool-card-heading"><h3>${tool.title}</h3></div>
-          <p>${tool.description}</p>
-        </a>
-        `).join('')}
-      </div>
-    `;
+      <section class="tools-catalog" aria-labelledby="tools-catalog-title">
+        <h1 class="sr-only" id="tools-catalog-title">Tools</h1>
+        <div class="tools-catalog-controls">
+          <nav class="tools-catalog-filters" aria-label="Filter tools by category">
+            <button class="tool-button is-active" type="button" data-category-filter="all" aria-pressed="true">All <span>${catalog.length}</span></button>
+            ${categories.map(category => `<button class="tool-button" type="button" data-category-filter="${category}" aria-pressed="false">${category} <span>${catalog.filter(entry => entry.category === category).length}</span></button>`).join('')}
+          </nav>
+          <label class="tools-search"><span aria-hidden="true">/</span><input type="search" placeholder="Search tools…" autocomplete="off" aria-label="Search tools"></label>
+        </div>
+        <p class="tools-results-summary" role="status" aria-live="polite"></p>
+        <div class="tools-catalog-groups">
+          ${categories.map(category => {
+            const entries = catalog.filter(entry => entry.category === category);
+            return `<section class="tool-category" data-category-section="${category}" aria-labelledby="category-${category.replaceAll(' ', '-').replaceAll('&', 'and')}">
+              <header class="tool-category-heading"><h2 id="category-${category.replaceAll(' ', '-').replaceAll('&', 'and')}">${category}</h2><span></span><small>${String(entries.length).padStart(2, '0')}</small></header>
+              <div class="tools-grid">${entries.map(card).join('')}</div>
+            </section>`;
+          }).join('')}
+        </div>
+        <p class="tools-empty" hidden>No tools match that search.</p>
+      </section>`;
+
+    const root = container.querySelector('.tools-catalog');
+    const search = root.querySelector('input[type="search"]');
+    const filters = [...root.querySelectorAll('[data-category-filter]')];
+    const sections = [...root.querySelectorAll('[data-category-section]')];
+    const empty = root.querySelector('.tools-empty');
+    const summary = root.querySelector('.tools-results-summary');
+    let selectedCategory = 'all';
+    const updateCatalog = () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      let visibleTools = 0;
+      sections.forEach(section => {
+        const category = section.dataset.categorySection;
+        let sectionVisible = false;
+        section.querySelectorAll('.tool-catalog-card').forEach(item => {
+          const matchesCategory = selectedCategory === 'all' || selectedCategory === category;
+          const matchesSearch = !query || item.dataset.searchable.toLocaleLowerCase().includes(query);
+          const visible = matchesCategory && matchesSearch;
+          item.hidden = !visible;
+          sectionVisible ||= visible;
+          if (visible) visibleTools += 1;
+        });
+        section.hidden = !sectionVisible;
+      });
+      empty.hidden = visibleTools !== 0;
+      summary.textContent = query || selectedCategory !== 'all' ? `${visibleTools} tool${visibleTools === 1 ? '' : 's'} shown` : '';
+    };
+    filters.forEach(filter => filter.addEventListener('click', () => {
+      selectedCategory = filter.dataset.categoryFilter;
+      filters.forEach(button => {
+        const active = button === filter;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      updateCatalog();
+    }));
+    search.addEventListener('input', updateCatalog);
   }
 
   function renderToolView(container, toolId) {
@@ -209,7 +283,7 @@ let currentGalleryPreviewCount = null;
     const title = tool ? tool.title : 'Tool not found';
     document.title = `${title} | Gabriel Yassin's Portfolio`;
     container.querySelector('#dynamic-content').innerHTML = `
-      <div class="tool-page">
+      <div class="tool-page${canonicalId === 'hash' ? ' hash-page' : canonicalId === 'resistor' ? ' resistor-page' : canonicalId === 'password' ? ' password-page' : ''}">
         <header class="tool-page-header">
           <h1>${title}</h1>
           <div class="tool-page-actions">
@@ -361,11 +435,10 @@ let currentGalleryPreviewCount = null;
           <div class="title-block">
             <h1>${data.title}</h1>
             <p class="project-subtitle">${data.subtitle}</p>
-            ${data.links && data.links.length > 0 ? `
-            <div class="project-links">
-              ${data.links.map(link => `<a class="inverted-action-button" href="${link.href}" target="_blank">${link.text}</a>`).join('')}
+            <div class="project-links${data.links && data.links.length === 1 ? ' project-links--pair' : ''}">
+              <button class="inverted-action-button" type="button" data-share-project="${projectId}" data-project-title="${encodeURIComponent(data.title)}" data-project-description="${encodeURIComponent(data.description || data.subtitle || '')}">Share</button>
+              ${data.links ? data.links.map(link => `<a class="inverted-action-button" href="${link.href}" target="_blank">${link.text}</a>`).join('') : ''}
             </div>
-            ` : ''}
           </div>
         </div>
     `;
@@ -596,6 +669,18 @@ function wireProjectPageInteractions() {
 }
 
 function handleProjectPageClick(e) {
+  const shareButton = e.target.closest('[data-share-project]');
+  if (shareButton) {
+    e.preventDefault();
+    shareProject(
+      shareButton.dataset.shareProject,
+      decodeURIComponent(shareButton.dataset.projectTitle),
+      decodeURIComponent(shareButton.dataset.projectDescription),
+      shareButton
+    );
+    return;
+  }
+
   const toolsNavigation = e.target.closest('[data-tools-navigation]');
   if (toolsNavigation) {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -624,6 +709,40 @@ function handleProjectPageClick(e) {
     history.pushState(null, '', `?post=${projectId}&gallery&img=${imgIndex}`);
     renderContent();
     wireInteractions();
+  }
+}
+
+async function shareProject(projectId, title, description, button) {
+  const url = new URL(window.location.href);
+  url.search = `?post=${encodeURIComponent(projectId)}`;
+  url.hash = '';
+  const shareData = { title, text: description, url: url.href };
+
+  const originalLabel = button.textContent;
+  const feedback = (label) => {
+    button.textContent = label;
+    button.setAttribute('aria-label', `${originalLabel}: ${label}`);
+    setTimeout(() => {
+      button.textContent = originalLabel;
+      button.removeAttribute('aria-label');
+    }, 1800);
+  };
+
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      feedback('Shared');
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(url.href);
+    feedback('Link copied');
+  } catch (error) {
+    window.prompt('Copy this project link:', url.href);
   }
 }
 

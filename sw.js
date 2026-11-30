@@ -1,8 +1,8 @@
 // ==========================================================================
 // CONFIGURATION & FLAGS
 // ==========================================================================
-const IS_DEVELOPMENT = false; // // ✦ SET TO TRUE FOR DEV, FALSE FOR PROD ✦
-const CACHE_NAME = 'portfolio-v6.4'; // Increment on deploys that should invalidate old caches
+const IS_DEVELOPMENT = true ; // GitHub Pages sets this to false in the production build.
+const CACHE_NAME = 'portfolio-v6.6'; // Increment on deploys that should invalidate old caches
 const POSTS_COUNT = 6;
 const HASHES_URL = '/hashes.txt';
 const HASHES_STATE_KEY = '/__hashes_state__.json';
@@ -46,6 +46,7 @@ const MANAGED_URLS = [
   '/tools/palette/index.js',
   '/tools/text/generator.js',
   '/tools/text/index.js',
+  '/tools/invisible/index.js',
   '/tools/qr/jsQR.js',
   '/tools/qr/index.js',
   '/tools/qr/qrcodegen.js',
@@ -53,8 +54,17 @@ const MANAGED_URLS = [
   '/tools/sweep/sweep.css',
   '/tools/sweep/generator.js',
   '/tools/sweep/index.js',
+  '/tools/password/wordlist.js',
+  '/tools/password/generator.js',
+  '/tools/password/index.js',
   '/tools/totp/generator.js',
   '/tools/totp/index.js',
+  '/tools/hash/generator.js',
+  '/tools/hash/index.js',
+  '/tools/base64/codec.js',
+  '/tools/base64/index.js',
+  '/tools/resistor/calculator.js',
+  '/tools/resistor/index.js',
   '/tools/world-clock/index.js'
 ];
 

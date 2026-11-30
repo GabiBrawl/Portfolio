@@ -263,7 +263,7 @@
     const curveName = valid.sweepMode === 'exponential' ? 'Logarithmic (Exponential)' : 'Linear (Constant Hz/s)';
 
     return [
-      'Acoustic Sweep Generator',
+      'Audio Check',
       `Frequency range: ${valid.startFreq.toLocaleString()} Hz — ${valid.endFreq.toLocaleString()} Hz`,
       `Duration: ${valid.duration.toFixed(2)} seconds`,
       `Waveform: ${waveName}`,

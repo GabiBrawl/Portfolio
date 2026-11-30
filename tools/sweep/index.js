@@ -39,7 +39,7 @@
   };
 
   window.portfolioTools.set('sweep', {
-    title: 'Acoustic Sweep Generator',
+    title: 'Audio Check',
     description: 'Generate precision audio frequency sweeps from 20 Hz to 20 kHz with customizable waveforms, curves, and WAV export.',
     getShareState: () => ({
       start: state.startFreq,
@@ -52,18 +52,23 @@
     render: () => `
       <section class="tool-workspace sweep-tool" tabindex="-1" aria-keyshortcuts="Space">
         <div class="sweep-header-meta">
-          <p class="tool-note" style="margin:0;">Precision calibration sweep from 20 Hz to 20 kHz for studio monitors, headphones, subwoofers, and room acoustics.</p>
+          <p class="tool-note">Configure a safe, repeatable test for speakers, headphones, or room acoustics.</p>
           <div class="sweep-status-badge" data-status-badge>
             <span class="sweep-status-led" data-status-led></span>
             <span data-status-label>Ready</span>
           </div>
         </div>
 
+        <div class="sweep-section-heading">
+          <div><span class="tool-eyebrow">Live monitor</span><h2>Signal status</h2></div>
+          <p class="tool-note">Frequency and timing update while playback is active.</p>
+        </div>
+
         <!-- Telemetry Dashboard -->
         <div class="sweep-dashboard">
           <div class="sweep-telemetry-card">
             <div class="sweep-card-header">
-              <span class="tool-eyebrow" style="margin:0;">Instantaneous Frequency</span>
+              <span class="tool-eyebrow">Current frequency</span>
               <span class="sweep-badge-tag" data-band-badge>SUB-BASS (20–60 Hz)</span>
             </div>
             <div class="sweep-freq-primary">
@@ -78,7 +83,7 @@
 
           <div class="sweep-telemetry-card">
             <div class="sweep-card-header">
-              <span class="tool-eyebrow" style="margin:0;">Elapsed Time</span>
+              <span class="tool-eyebrow">Progress</span>
               <span class="sweep-badge-tag" data-progress-percent>0.0%</span>
             </div>
             <div class="sweep-freq-primary">
@@ -101,8 +106,8 @@
         <!-- Spectrum Visualizer -->
         <div class="sweep-visualizer-wrap">
           <div class="sweep-visualizer-header">
-            <span>Spectrum &amp; Waveform Monitor</span>
-            <span>20 Hz – 20 kHz (Log Scale)</span>
+            <span>Signal monitor</span>
+            <span>20 Hz – 20 kHz · Log scale</span>
           </div>
           <div class="sweep-canvas-stage" data-canvas-stage>
             <canvas class="sweep-canvas" data-canvas aria-label="Frequency spectrum and oscilloscope visualizer"></canvas>
@@ -111,42 +116,48 @@
 
         <!-- Primary Action Transport -->
         <div class="sweep-actions">
-          <button type="button" class="tool-button tool-button-primary" data-start-sweep>Start Sweep</button>
+          <button type="button" class="tool-button tool-button-primary" data-start-sweep>Start sweep</button>
           <button type="button" class="tool-button" data-stop-sweep disabled>Stop</button>
           <button type="button" class="tool-button" data-export-wav>Download WAV</button>
-          <span class="tool-status" data-action-status role="status" aria-live="polite"></span>
+          <span class="tool-status" data-action-status role="status" aria-live="polite">Ready when you are.</span>
         </div>
 
         <p class="tool-error" data-error role="alert" hidden></p>
 
+        <div class="sweep-section-heading sweep-config-heading">
+          <div><span class="tool-eyebrow">Configure</span><h2>Build your sweep</h2></div>
+          <p class="tool-note">Logarithmic sine sweeps are a reliable starting point for most listening tests.</p>
+        </div>
+
         <!-- Configuration Form -->
         <form class="tool-form" novalidate data-sweep-form>
           <label>
-            Start frequency (Hz)
+            Start frequency <span class="sweep-field-unit">Hz</span>
             <input name="startFreq" type="number" min="10" max="24000" step="1" value="20" inputmode="numeric">
           </label>
           <label>
-            End frequency (Hz)
+            End frequency <span class="sweep-field-unit">Hz</span>
             <input name="endFreq" type="number" min="10" max="24000" step="1" value="20000" inputmode="numeric">
           </label>
           <label>
-            Duration (seconds)
+            Duration <span class="sweep-field-unit">seconds</span>
             <input name="duration" type="number" min="0.5" max="60" step="0.5" value="8.0" inputmode="decimal">
           </label>
         </form>
 
         <!-- Quick Presets -->
-        <div style="margin: -8px 0 20px;">
+        <div class="sweep-preset-group">
           <span class="tool-eyebrow">Quick calibration ranges</span>
-          <div class="sweep-preset-buttons">
-            ${Object.keys(PRESETS).map(name => `<button type="button" class="sweep-preset-btn" data-preset="${name}">${name}</button>`).join('')}
+          <p class="tool-note">Choose a starting range, then fine-tune the controls below.</p>
+          <div class="sweep-preset-buttons" role="group" aria-label="Sweep range presets">
+            ${Object.keys(PRESETS).map(name => `<button type="button" class="tool-button sweep-preset-btn" data-preset="${name}" aria-pressed="false">${name}</button>`).join('')}
           </div>
         </div>
 
         <!-- Waveform & Curve Deck -->
-        <div class="tool-result-grid" style="border-top: 1px solid var(--primary); padding-top: 8px;">
+        <div class="tool-result-grid sweep-options-grid">
           <div>
-            <dt class="tool-eyebrow">Oscillator Waveform</dt>
+            <dt class="tool-eyebrow">Waveform</dt>
             <dd style="margin-top: 10px;">
               <div class="sweep-button-group" role="group" aria-label="Oscillator Waveform">
                 <button type="button" class="tool-button" data-waveform="sine" aria-pressed="true">Sine</button>
@@ -157,7 +168,7 @@
             </dd>
           </div>
           <div>
-            <dt class="tool-eyebrow">Progression Curve</dt>
+            <dt class="tool-eyebrow">Progression</dt>
             <dd style="margin-top: 10px;">
               <div class="sweep-button-group" role="group" aria-label="Sweep Curve">
                 <button type="button" class="tool-button" data-mode="exponential" aria-pressed="true">Logarithmic (Equal Octaves)</button>
@@ -168,9 +179,9 @@
         </div>
 
         <!-- Output Gain Control -->
-        <div style="margin: 20px 0;">
+        <div class="sweep-volume-control">
           <label class="tool-label" for="sweepVolumeSlider">
-            Output level &amp; gain
+            Output level <span class="sweep-volume-help">Start low; you can adjust this while playback is active.</span>
             <div class="sweep-gain-deck">
               <input id="sweepVolumeSlider" class="tool-control sweep-slider" type="range" min="0" max="100" value="40" aria-label="Output volume percentage">
               <span class="sweep-gain-readout" data-volume-readout>40% (-13.1 dBFS)</span>
@@ -186,7 +197,7 @@
             <line x1="12" y1="17" x2="12.01" y2="17"></line>
           </svg>
           <p>
-            <strong>Acoustic &amp; Hearing Safety:</strong> Full-spectrum audio sweeps contain sustained sub-bass and high-frequency energy. Keep volume at a moderate level to protect hearing, monitor tweeters, and headphone drivers. Spacebar toggles start/stop, Escape stops immediately.
+            <strong>Protect your hearing and equipment.</strong> Start at a low level, especially with headphones or unknown speakers. Stop immediately if you hear distortion, rattling, or discomfort. Escape stops playback.
           </p>
         </div>
 
@@ -266,10 +277,11 @@
 
       const waveButtons = root.querySelectorAll('[data-waveform]');
       const modeButtons = root.querySelectorAll('[data-mode]');
+      const presetButtons = root.querySelectorAll('[data-preset]');
+      const fixedConfigControls = [startInput, endInput, durInput, ...waveButtons, ...modeButtons, ...presetButtons];
 
-      let animationFrameId = null;
+      let progressTimer = null;
       let isDisposed = false;
-      let idlePhase = 0;
       let activeBlobUrl = null;
       let resizeObserver = null;
 
@@ -291,6 +303,7 @@
         modeButtons.forEach(btn => {
           btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.sweepMode));
         });
+        updatePresetButtons();
 
         updateTelemetry(state.startFreq, 0);
         specsOutput.value = window.formatSummaryText(getCurrentConfig());
@@ -305,6 +318,16 @@
           sweepMode: state.sweepMode,
           volume: Number(volumeSlider.value)
         };
+      }
+
+      function updatePresetButtons() {
+        const config = getCurrentConfig();
+        const matchingPreset = Object.entries(PRESETS).find(([, preset]) => (
+          preset.startFreq === config.startFreq && preset.endFreq === config.endFreq &&
+          preset.duration === config.duration && preset.waveform === state.waveform &&
+          preset.sweepMode === state.sweepMode
+        ));
+        presetButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.preset === matchingPreset?.[0])));
       }
 
       function validateCurrentInputs(showError = false) {
@@ -386,6 +409,20 @@
         }
       }
 
+      function refreshTelemetry() {
+        if (!state.isSweeping || !state.audioCtx) return;
+        const elapsed = state.audioCtx.currentTime - state.sweepStartTime;
+        if (elapsed >= state.duration) {
+          updateTelemetry(state.endFreq, state.duration);
+          cleanupAudioNodes();
+          resetUI();
+          actionStatus.textContent = 'Sweep completed.';
+          return;
+        }
+        const liveFreq = window.getInstantaneousFrequency(state.startFreq, state.endFreq, state.duration, elapsed, state.sweepMode);
+        updateTelemetry(liveFreq, elapsed);
+      }
+
       async function startSweep() {
         const config = validateCurrentInputs(true);
         if (!config) return;
@@ -441,9 +478,14 @@
           // Update UI to sweeping
           startBtn.disabled = true;
           stopBtn.disabled = false;
+          fixedConfigControls.forEach(control => { control.disabled = true; });
+          root.classList.add('is-sweeping');
           statusBadge.classList.add('is-sweeping');
           statusLabel.textContent = 'Sweeping';
           actionStatus.textContent = `Sweeping ${config.startFreq} Hz → ${config.endFreq} Hz...`;
+          window.clearInterval(progressTimer);
+          progressTimer = window.setInterval(refreshTelemetry, 100);
+          refreshTelemetry();
         } catch (err) {
           cleanupAudioNodes();
           resetUI();
@@ -480,8 +522,12 @@
       }
 
       function resetUI() {
+        window.clearInterval(progressTimer);
+        progressTimer = null;
         startBtn.disabled = false;
         stopBtn.disabled = true;
+        fixedConfigControls.forEach(control => { control.disabled = false; });
+        root.classList.remove('is-sweeping');
         statusBadge.classList.remove('is-sweeping');
         statusLabel.textContent = 'Ready';
         updateTelemetry(state.startFreq, 0);
@@ -524,7 +570,9 @@
         }, 30);
       }
 
-      // Responsive Canvas Visualizer Setup
+      // The previous animated canvas monitor has been retired in favour of the
+      // concise static status cards above. Keep this defensive layout code so
+      // legacy shared markup can still mount safely.
       function resizeCanvas() {
         if (!canvasStage || !canvas) return;
         const rect = canvasStage.getBoundingClientRect();
@@ -546,7 +594,6 @@
         const height = canvasStage.clientHeight;
 
         if (width === 0 || height === 0) {
-          animationFrameId = requestAnimationFrame(renderLoop);
           return;
         }
 
@@ -715,12 +762,11 @@
           ctx2d.lineWidth = 1.2;
           ctx2d.stroke();
         } else {
-          // Standby Waveform Shimmer
-          idlePhase += 0.03;
+          // Static standby reference: no decorative motion when audio is inactive.
           ctx2d.beginPath();
           for (let px = 0; px <= plotW; px += 4) {
             const normX = px / plotW;
-            const wave = Math.sin(normX * 12 + idlePhase) * 1.5 + Math.cos(normX * 24 - idlePhase) * 1.0;
+            const wave = Math.sin(normX * 12) * 1.5 + Math.cos(normX * 24) * 1.0;
             const y = padTop + plotH - 4 + wave;
             if (px === 0) ctx2d.moveTo(padLeft + px, y);
             else ctx2d.lineTo(padLeft + px, y);
@@ -735,7 +781,6 @@
           ctx2d.fillText('STANDBY — PRESS START SWEEP TO COMMENCE TEST', padLeft + plotW / 2, padTop + plotH * 0.48);
         }
 
-        animationFrameId = requestAnimationFrame(renderLoop);
       }
 
       // Event Listeners
@@ -744,8 +789,8 @@
       exportBtn.addEventListener('click', exportWav);
 
       [startInput, endInput, durInput].forEach(inp => {
-        inp.addEventListener('input', () => validateCurrentInputs(false));
-        inp.addEventListener('change', () => validateCurrentInputs(true));
+        inp.addEventListener('input', () => { validateCurrentInputs(false); updatePresetButtons(); });
+        inp.addEventListener('change', () => { validateCurrentInputs(true); updatePresetButtons(); });
       });
 
       // Presets
@@ -774,6 +819,7 @@
           }
           waveButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
           validateCurrentInputs(false);
+          updatePresetButtons();
         });
       });
 
@@ -784,6 +830,7 @@
           state.sweepMode = btn.dataset.mode;
           modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
           validateCurrentInputs(false);
+          updatePresetButtons();
         });
       });
 
@@ -831,11 +878,6 @@
           state.masterGain = null;
           state.analyser = null;
         }
-        if (animationFrameId !== null) {
-          const id = animationFrameId;
-          animationFrameId = null;
-          cancelAnimationFrame(id);
-        }
         if (resizeObserver) {
           resizeObserver.disconnect();
           resizeObserver = null;
@@ -848,10 +890,9 @@
         if (window.activeToolCleanup) window.activeToolCleanup = null;
       };
 
-      // Initial layout and start render loop
+      // Initial static layout
       syncInputs();
       resizeCanvas();
-      renderLoop();
     }
   });
 })();

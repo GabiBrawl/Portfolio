@@ -1,4 +1,4 @@
-name: Generate File Hashes
+name: Build and deploy portfolio
 
 on:
   push:
@@ -7,50 +7,69 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
 
 jobs:
-  generate-hashes:
+  build:
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    # .github/workflows/generate-hashes.yml — scoped to only what sw.js manages
-    - name: Generate file hashes
-      run: |
-        # Pull the MANAGED_URLS array straight out of sw.js so this list
-        # can never drift from what the service worker actually caches.
-        node -e "
-          const fs = require('fs');
-          const sw = fs.readFileSync('sw.js', 'utf8');
-          const match = sw.match(/MANAGED_URLS\s*=\s*\[([\s\S]*?)\]/);
-          const urls = [...match[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-          const files = urls
-            .filter(u => u.startsWith('/'))
-            .map(u => u === '/' ? 'index.html' : u.replace(/^\//, ''));
-          fs.writeFileSync('.hash-manifest', files.join('\n'));
-        "
-        > hashes.txt
-        while IFS= read -r file; do
-          [ -f "$file" ] && sha256sum "$file" | sed "s|$file|  /$file|" >> hashes.txt
-        done < .hash-manifest
-        rm .hash-manifest
-        sort -o hashes.txt hashes.txt
+      - name: Prepare production site and generate file hashes
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site
+          cd _site
 
-    - name: Commit and push hashes
-      run: |
-        git config --local user.email "action@github.com"
-        git config --local user.name "GitHub Action"
-        git add hashes.txt
-        if git diff --staged --quiet; then
-          echo "No changes to commit"
-          exit 0
-        fi
-        git commit -m "Update hashes.txt [skip ci]"
-        git push
+          node <<'NODE'
+          const { createHash } = require('node:crypto');
+          const { existsSync, readFileSync, writeFileSync } = require('node:fs');
+
+          const source = readFileSync('sw.js', 'utf8');
+          const flag = /^(\s*const\s+IS_DEVELOPMENT\s*=\s*)(true|false)([ \t]*;)/gm;
+          if ([...source.matchAll(flag)].length !== 1) {
+            throw new Error('Expected one IS_DEVELOPMENT boolean declaration in sw.js.');
+          }
+          const worker = source.replace(flag, '$1false$3');
+          writeFileSync('sw.js', worker);
+
+          const managed = worker.match(/MANAGED_URLS\s*=\s*\[([\s\S]*?)\]/);
+          if (!managed) throw new Error('MANAGED_URLS is missing from sw.js.');
+
+          const urls = [...managed[1].matchAll(/'([^']+)'/g)]
+            .map(([, url]) => url)
+            .filter(url => url.startsWith('/'));
+          const hashes = [];
+          for (const url of new Set(urls)) {
+            const file = url.slice(1) + (url.endsWith('/') ? 'index.html' : '');
+            if (!existsSync(file)) continue;
+            const digest = createHash('sha256').update(readFileSync(file)).digest('hex');
+            hashes.push(`${digest}    ${url}`);
+          }
+          writeFileSync('hashes.txt', hashes.sort().join('\n') + '\n');
+          NODE
+
+      - name: Upload production site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

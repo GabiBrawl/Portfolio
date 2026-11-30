@@ -189,7 +189,7 @@ test('formatSummaryText formats copyable text specifications', () => {
     volume: 40
   });
 
-  assert.ok(text.includes('Acoustic Sweep Generator'));
+  assert.ok(text.includes('Audio Check'));
   assert.ok(text.includes('20 Hz — 20,000 Hz'));
   assert.ok(text.includes('8.00 seconds'));
   assert.ok(text.includes('Sine'));
@@ -235,7 +235,7 @@ test('sweep tool registers with window.portfolioTools and adheres to the tools c
 
   assert.ok(window.portfolioTools.has('sweep'));
   const tool = window.portfolioTools.get('sweep');
-  assert.equal(tool.title, 'Acoustic Sweep Generator');
+  assert.equal(tool.title, 'Audio Check');
   assert.ok(tool.description.length > 10);
   assert.equal(typeof tool.render, 'function');
   assert.equal(typeof tool.mount, 'function');

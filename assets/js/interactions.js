@@ -338,8 +338,8 @@ const TOOLS_TOGGLE_STYLES = [
   { id: 'default', label: 'Default' },
   { id: 'signal', label: 'Signal' },
   { id: 'terminal', label: 'Terminal' },
-  { id: 'badge', label: 'Badge' },
-  { id: 'circuit', label: 'Circuit' }
+  { id: 'prism-edge', label: 'Prism Edge' },
+  { id: 'flare', label: 'Flare' }
 ];
 
 function applySidebarToolsToggleStyle(style) {

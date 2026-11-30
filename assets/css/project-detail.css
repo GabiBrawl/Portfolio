@@ -152,9 +152,21 @@
 
 .project-links {
   display: flex;
-  gap: 15px;
+  gap: 10px;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
+}
+
+.project-links--pair {
+  flex-wrap: nowrap;
+}
+
+.project-links--pair .inverted-action-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 10px;
+  white-space: nowrap;
 }
 
 .project-status {
