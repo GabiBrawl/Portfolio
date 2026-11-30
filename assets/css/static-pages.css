@@ -1,0 +1,343 @@
+/* Shared layout and typography for crawlable static project & tool pages */
+.static-seo-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 40px);
+  background: var(--background);
+  color: var(--primary);
+}
+
+.static-seo-container {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+.static-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 28%, var(--background));
+}
+
+.static-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: "Special Gothic Condensed One", sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.static-breadcrumb a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .static-breadcrumb a:hover {
+    color: var(--accent);
+  }
+}
+
+.static-breadcrumb-sep {
+  opacity: 0.55;
+}
+
+.static-topbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.static-topbar-actions .inverted-action-button,
+.static-topbar-actions .tool-button {
+  padding: 8px 14px;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.static-tool-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+.static-tool-heading {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.static-tool-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, var(--background));
+  font-family: "Special Gothic Condensed One", sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.static-tool-header h1 {
+  font-family: "Special Gothic Expanded One", sans-serif;
+  font-size: clamp(1.6rem, 4.4vw, 3rem);
+  line-height: 1.1;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.static-tool-lead {
+  margin: 0;
+  font-family: "Special Gothic Condensed One", sans-serif;
+  font-size: 1.12rem;
+  line-height: 1.5;
+  opacity: 0.9;
+  max-width: 72ch;
+}
+
+.static-tool-share-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.static-tool-stage .tool-page {
+  max-width: none;
+  gap: 10px;
+}
+
+.static-tool-stage .tool-page-header {
+  display: none;
+}
+
+.static-tool-fallback {
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--background));
+  background: color-mix(in srgb, var(--primary) 6%, var(--background));
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.static-tool-fallback p {
+  margin: 0;
+}
+
+.static-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 18px;
+}
+
+.static-info-card {
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--background));
+  background: color-mix(in srgb, var(--primary) 4%, var(--background));
+  padding: clamp(16px, 2.5vw, 24px);
+}
+
+.static-info-card h2 {
+  font-family: "Special Gothic Expanded One", sans-serif;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  margin: 0 0 12px;
+}
+
+.static-info-card p {
+  margin: 0 0 10px;
+}
+
+.static-info-card p:last-child {
+  margin-bottom: 0;
+}
+
+.static-info-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-family: "Special Gothic Condensed One", sans-serif;
+  line-height: 1.5;
+}
+
+.static-faq-section,
+.static-related-section {
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--background));
+  background: color-mix(in srgb, var(--primary) 4%, var(--background));
+  padding: clamp(16px, 2.5vw, 24px);
+}
+
+.static-faq-section h2,
+.static-related-section h2 {
+  font-family: "Special Gothic Expanded One", sans-serif;
+  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+  margin: 0 0 14px;
+}
+
+.static-faq-list {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.static-faq-item {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--primary) 20%, var(--background));
+}
+
+.static-faq-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.static-faq-item dt {
+  font-family: "Special Gothic Condensed One", sans-serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.static-faq-item dd {
+  margin: 0;
+  font-family: "Special Gothic Condensed One", sans-serif;
+  line-height: 1.55;
+  opacity: 0.9;
+}
+
+.static-related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+
+.static-related-link {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--background));
+  color: var(--primary);
+  text-decoration: none;
+  background: var(--background);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.static-related-link strong {
+  font-family: "Special Gothic Expanded One", sans-serif;
+  font-size: 1rem;
+}
+
+.static-related-link span {
+  font-family: "Special Gothic Condensed One", sans-serif;
+  font-size: 0.92rem;
+  opacity: 0.82;
+}
+
+@media (hover: hover) {
+  .static-related-link:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+}
+
+.static-hub-categories {
+  display: grid;
+  gap: 28px;
+}
+
+.static-hub-category h2 {
+  font-family: "Special Gothic Expanded One", sans-serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.55rem);
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 35%, var(--background));
+}
+
+.static-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.static-hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 2px solid var(--primary);
+  background: var(--background);
+  color: var(--primary);
+  text-decoration: none;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.static-hub-card h3 {
+  font-family: "Special Gothic Expanded One", sans-serif;
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.static-hub-card p {
+  margin: 0;
+  flex: 1;
+  opacity: 0.86;
+}
+
+.static-hub-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.static-hub-tags span {
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--background));
+  font-family: "Special Gothic Condensed One", sans-serif;
+  font-size: 0.8rem;
+}
+
+@media (hover: hover) {
+  .static-hub-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+}
+
+.static-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--primary) 28%, var(--background));
+  font-family: "Special Gothic Condensed One", sans-serif;
+}
+
+.static-footer-links a {
+  color: var(--primary);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .static-footer-links a:hover {
+    color: var(--accent);
+  }
+}
+
+.static-project-detail .static-topbar {
+  margin-bottom: 20px;
+}
+
+.static-project-detail .static-related-section {
+  margin-top: 24px;
+}

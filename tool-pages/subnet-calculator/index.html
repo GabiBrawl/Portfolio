@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online Subnet Calculator — IPv4 CIDR &amp; Subnet Mask Tool | Gabi&#39;s Tools</title>
+  <meta name="description" content="Free online IPv4 subnet calculator. Calculate CIDR ranges, subnet masks, wildcard masks, network and broadcast addresses, and usable host counts locally.">
+  <meta name="keywords" content="subnet calculator, IPv4 subnet calculator, CIDR calculator, subnet mask calculator, wildcard mask, usable hosts, network address calculator">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/subnet-calculator/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Online Subnet Calculator — IPv4 CIDR &amp; Subnet Mask Tool | Gabi&#39;s Tools">
+  <meta property="og:description" content="Free online IPv4 subnet calculator. Calculate CIDR ranges, subnet masks, wildcard masks, network and broadcast addresses, and usable host counts locally.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/subnet-calculator/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Online Subnet Calculator — IPv4 CIDR &amp; Subnet Mask Tool | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Free online IPv4 subnet calculator. Calculate CIDR ranges, subnet masks, wildcard masks, network and broadcast addresses, and usable host counts locally.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Subnet Calculator","url":"https://www.gabibrawl.dev/tool-pages/subnet-calculator/","description":"Free online IPv4 subnet calculator. Calculate CIDR ranges, subnet masks, wildcard masks, network and broadcast addresses, and usable host counts locally.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Full IPv4 support from /0 through /32, including /31 point-to-point links and /32 single-host routes","Instant conversion between CIDR prefix notation (/24) and contiguous dotted-decimal subnet masks","Displays network address, broadcast address, wildcard mask, first usable host, last usable host, and host counts","One-click /24, /16, and /8 presets plus pasted CIDR input parsing and copyable summary output"],"keywords":"subnet calculator, IPv4 subnet calculator, CIDR calculator, subnet mask calculator, wildcard mask, usable hosts, network address calculator","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Subnet Calculator","item":"https://www.gabibrawl.dev/tool-pages/subnet-calculator/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I paste CIDR notation like 192.168.1.42/24 directly?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pasting an IPv4 address with a slash prefix automatically parses both the address and the prefix length."}},{"@type":"Question","name":"How does the calculator handle /31 and /32 subnets?","acceptedAnswer":{"@type":"Answer","text":"Following standard conventions, /31 treats both endpoints as usable addresses and /32 represents a single host with no broadcast address."}},{"@type":"Question","name":"How do I find the right subnet size for a specific number of hosts?","acceptedAnswer":{"@type":"Answer","text":"Open the host-count helper, enter how many usable host addresses you need, and apply the smallest conventional CIDR prefix it recommends."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/subnet/calculator.js" defer></script>
+  <script src="../../tools/subnet/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Networking</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Subnet Calculator</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=subnet">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Networking · Local</span>
+        <h1>Subnet Calculator</h1>
+        <p class="static-tool-lead">Calculate IPv4 network ranges, CIDR prefixes, dotted-decimal masks, wildcard masks, and usable host counts instantly in your browser.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Subnet Calculator">
+      <div data-static-tool-root data-tool-id="subnet">
+        <div class="static-tool-fallback">
+          <p>Free online IPv4 subnet calculator. Calculate CIDR ranges, subnet masks, wildcard masks, network and broadcast addresses, and usable host counts locally.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=subnet">Open Subnet Calculator</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Subnet Calculator documentation">
+      <article class="static-info-card">
+        <h2>About Subnet Calculator</h2>
+        <p>Enter any IPv4 address with a slash prefix (such as 192.168.1.42/24) or a dotted-decimal subnet mask (such as 255.255.255.0) to inspect the complete subnet breakdown without sending network details to any server.</p><p>Need to size a subnet for a specific number of devices? Use the built-in host-count helper to find the smallest conventional IPv4 CIDR prefix that accommodates your required usable hosts.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Full IPv4 support from /0 through /32, including /31 point-to-point links and /32 single-host routes</li><li>Instant conversion between CIDR prefix notation (/24) and contiguous dotted-decimal subnet masks</li><li>Displays network address, broadcast address, wildcard mask, first usable host, last usable host, and host counts</li><li>One-click /24, /16, and /8 presets plus pasted CIDR input parsing and copyable summary output</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Type or paste an IPv4 address or full CIDR block like 10.0.0.1/16, or select a /24, /16, or /8 preset.</li><li>Adjust the prefix length or enter a dotted-decimal mask such as 255.255.254.0.</li><li>Review the calculated range, inspect technical details, or use the host-count helper to pick the smallest matching subnet.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>All subnet math executes locally in browser JavaScript. Share links preserve only the address and mask in the URL fragment.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Can I paste CIDR notation like 192.168.1.42/24 directly?</dt>
+            <dd>Yes. Pasting an IPv4 address with a slash prefix automatically parses both the address and the prefix length.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>How does the calculator handle /31 and /32 subnets?</dt>
+            <dd>Following standard conventions, /31 treats both endpoints as usable addresses and /32 represents a single host with no broadcast address.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>How do I find the right subnet size for a specific number of hosts?</dt>
+            <dd>Open the host-count helper, enter how many usable host addresses you need, and apply the smallest conventional CIDR prefix it recommends.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+          <a class="static-related-link" href="../base64-encoder-decoder/">
+            <strong>Base64 Encoder / Decoder</strong>
+            <span>Encode UTF-8 text to Base64 and decode both standard Base64 and URL-safe Base64URL strings right in your browser.</span>
+          </a>
+          <a class="static-related-link" href="../world-clock/">
+            <strong>World Clock</strong>
+            <span>Check accurate live time across global cities and any IANA time zone, complete with fullscreen mode and UTCtime synchronization.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 13 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=subnet">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

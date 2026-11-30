@@ -16,7 +16,7 @@
   ],
 
   "metaTitle": "LePlayer Music - Gabriel Yassin's Portfolio",
-  "metaImage": "https://gabibrawl.github.io/Portfolio/assets/images/leplayer/hero.png",
+  "metaImage": "https://www.gabibrawl.dev/assets/images/leplayer/hero.png",
 
   "gallery": [
     { "src": "assets/images/leplayer/hero.png", "alt": "Player Interface", "caption": "Clean and intuitive music player interface" },

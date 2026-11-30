@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online QR Code Scanner — Webcam &amp; Image QR Reader | Gabi&#39;s Tools</title>
+  <meta name="description" content="Scan and decode QR codes directly in your browser using your webcam or local image files (PNG, JPEG, WebP). Automatically inspects Wi-Fi payloads and URL domains.">
+  <meta name="keywords" content="QR code scanner, scan QR code online, QR code reader from image, webcam QR scanner, decode QR code, WiFi QR reader">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/qr-code-scanner/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Online QR Code Scanner — Webcam &amp; Image QR Reader | Gabi&#39;s Tools">
+  <meta property="og:description" content="Scan and decode QR codes directly in your browser using your webcam or local image files (PNG, JPEG, WebP). Automatically inspects Wi-Fi payloads and URL domains.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/qr-code-scanner/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Online QR Code Scanner — Webcam &amp; Image QR Reader | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Scan and decode QR codes directly in your browser using your webcam or local image files (PNG, JPEG, WebP). Automatically inspects Wi-Fi payloads and URL domains.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"QR Scanner","url":"https://www.gabibrawl.dev/tool-pages/qr-code-scanner/","description":"Scan and decode QR codes directly in your browser using your webcam or local image files (PNG, JPEG, WebP). Automatically inspects Wi-Fi payloads and URL domains.","applicationCategory":"CodesApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Live Camera scanning with front/rear camera switching and device selection","Local Image scanning (PNG, JPEG, WebP up to 10 MB) without uploading photos","Smart parsing for Wi-Fi QR codes (SSID, security, masked password) and clear domain preview for links","One-click Copy result plus manual copy fallback"],"keywords":"QR code scanner, scan QR code online, QR code reader from image, webcam QR scanner, decode QR code, WiFi QR reader","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"QR Scanner","item":"https://www.gabibrawl.dev/tool-pages/qr-code-scanner/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I scan a QR code from a screenshot or image file without a camera?","acceptedAnswer":{"@type":"Answer","text":"Yes. Switch from Camera to Image mode and select any PNG, JPEG, or WebP file up to 10 MB to decode it locally."}},{"@type":"Question","name":"Why does live camera scanning require HTTPS?","acceptedAnswer":{"@type":"Answer","text":"Modern browsers restrict navigator.mediaDevices.getUserMedia camera access to secure HTTPS contexts for user privacy."}},{"@type":"Question","name":"Does the scanner automatically open links?","acceptedAnswer":{"@type":"Answer","text":"No. It displays the full decoded text and highlights the target domain first so you can review a link before deciding to open it."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/qr/jsQR.js" defer></script>
+  <script src="../../tools/qr/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Codes</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">QR Scanner</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=qr">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Codes · Camera</span>
+        <h1>QR Scanner</h1>
+        <p class="static-tool-lead">Decode QR codes directly in your browser using a live webcam or local image files—with safe URL domain inspection and Wi-Fi credential parsing.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive QR Scanner">
+      <div data-static-tool-root data-tool-id="qr">
+        <div class="static-tool-fallback">
+          <p>Scan and decode QR codes directly in your browser using your webcam or local image files (PNG, JPEG, WebP). Automatically inspects Wi-Fi payloads and URL domains.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=qr">Open QR Scanner</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="QR Scanner documentation">
+      <article class="static-info-card">
+        <h2>About QR Scanner</h2>
+        <p>Scan printed QR codes with your device camera or upload screenshots and photos (PNG, JPEG, WebP up to 10 MB) to decode them locally using jsQR.</p><p>Inspect decoded text before opening links: web URLs highlight their hostname clearly, and Wi-Fi QR codes separate SSID, encryption type, and revealable password.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Live Camera scanning with front/rear camera switching and device selection</li><li>Local Image scanning (PNG, JPEG, WebP up to 10 MB) without uploading photos</li><li>Smart parsing for Wi-Fi QR codes (SSID, security, masked password) and clear domain preview for links</li><li>One-click Copy result plus manual copy fallback</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Keep Camera mode selected and click Start camera (or switch to Image mode to choose a local photo).</li><li>Point a QR code at the frame or select an image file.</li><li>Inspect the decoded text, domain, or Wi-Fi details, then copy the content or open verified links.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>Camera frames and uploaded images stay strictly in memory inside your browser—nothing is sent to any server. Camera access requires HTTPS.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Can I scan a QR code from a screenshot or image file without a camera?</dt>
+            <dd>Yes. Switch from Camera to Image mode and select any PNG, JPEG, or WebP file up to 10 MB to decode it locally.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Why does live camera scanning require HTTPS?</dt>
+            <dd>Modern browsers restrict navigator.mediaDevices.getUserMedia camera access to secure HTTPS contexts for user privacy.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Does the scanner automatically open links?</dt>
+            <dd>No. It displays the full decoded text and highlights the target domain first so you can review a link before deciding to open it.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../qr-code-generator/">
+            <strong>QR Generator</strong>
+            <span>Build crisp PNG and SVG QR codes locally for URLs, Wi-Fi networks, vCard contacts, emails, phone numbers, SMS messages, and map coordinates.</span>
+          </a>
+          <a class="static-related-link" href="../totp-code-generator/">
+            <strong>TOTP Code Generator</strong>
+            <span>Generate live RFC 6238 two-factor authentication codes from Base32 setup keys or otpauth:// URIs using Web Crypto HMAC in your browser.</span>
+          </a>
+          <a class="static-related-link" href="../base64-encoder-decoder/">
+            <strong>Base64 Encoder / Decoder</strong>
+            <span>Encode UTF-8 text to Base64 and decode both standard Base64 and URL-safe Base64URL strings right in your browser.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 13 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=qr">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

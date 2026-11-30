@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free Password &amp; Passphrase Generator — Diceware &amp; Entropy | Gabi&#39;s Tools</title>
+  <meta name="description" content="Generate cryptographically random passwords (4–128 chars) or EFF Diceware passphrases (3–20 words) locally in your browser with live bit-entropy calculation.">
+  <meta name="keywords" content="password generator, random password generator, passphrase generator, diceware generator, strong password, entropy calculator, offline password tool">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/password-generator/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Free Password &amp; Passphrase Generator — Diceware &amp; Entropy | Gabi&#39;s Tools">
+  <meta property="og:description" content="Generate cryptographically random passwords (4–128 chars) or EFF Diceware passphrases (3–20 words) locally in your browser with live bit-entropy calculation.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/password-generator/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free Password &amp; Passphrase Generator — Diceware &amp; Entropy | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Generate cryptographically random passwords (4–128 chars) or EFF Diceware passphrases (3–20 words) locally in your browser with live bit-entropy calculation.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Password & Passphrase Generator","url":"https://www.gabibrawl.dev/tool-pages/password-generator/","description":"Generate cryptographically random passwords (4–128 chars) or EFF Diceware passphrases (3–20 words) locally in your browser with live bit-entropy calculation.","applicationCategory":"SecurityApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Cryptographically secure randomness via crypto.getRandomValues with rejection sampling","Password mode: 4–128 characters with toggleable uppercase, lowercase, digits, and symbols","Passphrase mode: 3–20 words from the 7,776-word EFF wordlist with hyphen, space, period, or underscore separators","Real-time entropy readout in bits with an expandable calculation breakdown"],"keywords":"password generator, random password generator, passphrase generator, diceware generator, strong password, entropy calculator, offline password tool","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Password & Passphrase Generator","item":"https://www.gabibrawl.dev/tool-pages/password-generator/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are generated passwords sent to a server or stored?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs strictly in memory inside your browser tab using Web Crypto random generation, and share links never include generated values."}},{"@type":"Question","name":"How is password entropy calculated?","acceptedAnswer":{"@type":"Answer","text":"Entropy is calculated from the exact size of your active character or word pool raised to the chosen length, expressed in bits."}},{"@type":"Question","name":"What is the difference between Password and Passphrase mode?","acceptedAnswer":{"@type":"Answer","text":"Password mode mixes random letters, digits, and symbols, while Passphrase mode combines random words from a 7,776-word Diceware list for high entropy that is easier to type."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/password/wordlist.js" defer></script>
+  <script src="../../tools/password/generator.js" defer></script>
+  <script src="../../tools/password/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Security</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Password &amp; Passphrase Generator</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=password">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Security · Local</span>
+        <h1>Password &amp; Passphrase Generator</h1>
+        <p class="static-tool-lead">Create cryptographically random passwords or multi-word Diceware passphrases locally on your device with transparent bit-entropy estimates.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Password &amp; Passphrase Generator">
+      <div data-static-tool-root data-tool-id="password">
+        <div class="static-tool-fallback">
+          <p>Generate cryptographically random passwords (4–128 chars) or EFF Diceware passphrases (3–20 words) locally in your browser with live bit-entropy calculation.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=password">Open Password &amp; Passphrase Generator</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Password &amp; Passphrase Generator documentation">
+      <article class="static-info-card">
+        <h2>About Password &amp; Passphrase Generator</h2>
+        <p>Generate strong, unbiased passwords from 4 to 128 characters using your browser&#39;s Web Crypto API (crypto.getRandomValues with rejection sampling to avoid modulo bias).</p><p>Switch to Passphrase mode to build memorable 3-to-20-word passphrases drawn from the full 7,776-word EFF Diceware list with customizable separators.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Cryptographically secure randomness via crypto.getRandomValues with rejection sampling</li><li>Password mode: 4–128 characters with toggleable uppercase, lowercase, digits, and symbols</li><li>Passphrase mode: 3–20 words from the 7,776-word EFF wordlist with hyphen, space, period, or underscore separators</li><li>Real-time entropy readout in bits with an expandable calculation breakdown</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Choose Password mode for character strings or Passphrase mode for Diceware words.</li><li>Set your desired character length or word count and select allowed character sets or separators.</li><li>Click Regenerate for a fresh secret and Copy to place it on your clipboard.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>Passwords and passphrases are generated entirely on your device, never transmitted over the network, and never included in share links.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Are generated passwords sent to a server or stored?</dt>
+            <dd>No. Everything runs strictly in memory inside your browser tab using Web Crypto random generation, and share links never include generated values.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>How is password entropy calculated?</dt>
+            <dd>Entropy is calculated from the exact size of your active character or word pool raised to the chosen length, expressed in bits.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>What is the difference between Password and Passphrase mode?</dt>
+            <dd>Password mode mixes random letters, digits, and symbols, while Passphrase mode combines random words from a 7,776-word Diceware list for high entropy that is easier to type.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../totp-code-generator/">
+            <strong>TOTP Code Generator</strong>
+            <span>Generate live RFC 6238 two-factor authentication codes from Base32 setup keys or otpauth:// URIs using Web Crypto HMAC in your browser.</span>
+          </a>
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+          <a class="static-related-link" href="../qr-code-generator/">
+            <strong>QR Generator</strong>
+            <span>Build crisp PNG and SVG QR codes locally for URLs, Wi-Fi networks, vCard contacts, emails, phone numbers, SMS messages, and map coordinates.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 13 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=password">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

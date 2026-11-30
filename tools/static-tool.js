@@ -1,0 +1,44 @@
+// Mounts a registered portfolio tool directly inside its static SEO landing page.
+(function () {
+  'use strict';
+
+  function mountStaticTool() {
+    const root = document.querySelector('[data-static-tool-root]');
+    if (!root) return;
+
+    const toolId = root.dataset.toolId;
+    const tool = window.portfolioTools?.get(toolId);
+    if (!tool) return;
+
+    root.innerHTML = `
+      <div class="tool-page${tool.pageClass ? ` ${tool.pageClass}` : ''}">
+        <div class="tool-content-panel">
+          <p class="tool-status tool-share-status" role="status" hidden></p>
+          <label class="tool-label tool-share-fallback" hidden>Shareable link<textarea class="tool-control" readonly rows="2"></textarea></label>
+          ${tool.render()}
+        </div>
+      </div>
+    `;
+
+    const cleanup = tool.mount(root);
+    if (typeof cleanup === 'function') {
+      window.addEventListener('pagehide', cleanup, { once: true });
+    }
+
+    const shareButton = document.querySelector('[data-share-tool]');
+    if (shareButton) {
+      shareButton.hidden = false;
+      shareButton.addEventListener('click', () => {
+        const status = root.querySelector('.tool-share-status');
+        const fallback = root.querySelector('.tool-share-fallback');
+        window.sharePortfolioTool(toolId, tool, status, fallback, shareButton);
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountStaticTool);
+  } else {
+    mountStaticTool();
+  }
+})();

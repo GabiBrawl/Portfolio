@@ -3,21 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Gabriel Yassin aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages and custom hardware.">
+    <title>Gabriel Yassin's Portfolio — Developer, Hardware &amp; Online Tools</title>
+    <meta name="description" content="Gabriel Yassin aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages, custom hardware, and free online tools.">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://gabibrawl.github.io/Portfolio">
+    <meta property="og:url" content="https://www.gabibrawl.dev/">
     <meta property="og:title" content="Gabi's Portfolio">
-    <meta property="og:description" content="aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages and custom hardware.">
-    <meta property="og:image" content="https://gabibrawl.github.io/Portfolio/assets/images/embed.png">
+    <meta property="og:description" content="aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages, custom hardware, and free online tools.">
+    <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://gabibrawl.github.io/Portfolio">
+    <meta property="twitter:url" content="https://www.gabibrawl.dev/">
     <meta property="twitter:title" content="Gabi's Portfolio">
-    <meta property="twitter:description" content="aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages and custom hardware.">
-    <meta property="twitter:image" content="https://gabibrawl.github.io/Portfolio/assets/images/embed.png">
+    <meta property="twitter:description" content="aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages, custom hardware, and free online tools.">
+    <meta property="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
 
     <link rel="icon" href="favicon.png" type="image/png">
 
@@ -50,6 +51,7 @@
     <link rel="stylesheet" href="tools/palette/palette.css">
     <link rel="stylesheet" href="tools/sweep/sweep.css">
     <noscript>
+        <style>html.preload body { opacity: 1; pointer-events: auto; }</style>
         <link rel="stylesheet" href="assets/css/base.css">
         <link rel="stylesheet" href="assets/css/layout.css">
         <link rel="stylesheet" href="assets/css/components.css">
@@ -126,7 +128,15 @@
                 <hr class="line right">
             </div>
             <div id="dynamic-content">
-                <!-- Content will be rendered here by app.js -->
+                <nav class="projects-fallback" aria-label="Featured projects and tools">
+                    <ul>
+                        <li><a href="project-pages/kibodo-one/">Kibodo One</a></li>
+                        <li><a href="project-pages/nibunkatsu-one/">Nibunkatsu One</a></li>
+                        <li><a href="project-pages/utsuwa-key/">Utsuwa Key</a></li>
+                        <li><a href="project-pages/audiophile-recommendations/">Audiophile Recommendations</a></li>
+                        <li><a href="tool-pages/">Online Developer, Security &amp; Electronics Tools</a></li>
+                    </ul>
+                </nav>
             </div>
         </section>
         <footer><span class="line"></span><button type="button" class="gb" aria-label="Portfolio mark">𝕲 // 𝕭</button><span class="line"></span></footer>

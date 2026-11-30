@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online TOTP 2FA Code Generator — Browser Authenticator | Gabi&#39;s Tools</title>
+  <meta name="description" content="Generate RFC 6238 TOTP two-factor authentication codes locally from Base32 secrets or otpauth:// URIs using SHA-1, SHA-256, or SHA-512 in your browser.">
+  <meta name="keywords" content="TOTP generator, 2FA code generator, online authenticator, Base32 TOTP, otpauth URI, RFC 6238, two factor authentication tool">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/totp-code-generator/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Online TOTP 2FA Code Generator — Browser Authenticator | Gabi&#39;s Tools">
+  <meta property="og:description" content="Generate RFC 6238 TOTP two-factor authentication codes locally from Base32 secrets or otpauth:// URIs using SHA-1, SHA-256, or SHA-512 in your browser.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/totp-code-generator/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Online TOTP 2FA Code Generator — Browser Authenticator | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Generate RFC 6238 TOTP two-factor authentication codes locally from Base32 secrets or otpauth:// URIs using SHA-1, SHA-256, or SHA-512 in your browser.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"TOTP Code Generator","url":"https://www.gabibrawl.dev/tool-pages/totp-code-generator/","description":"Generate RFC 6238 TOTP two-factor authentication codes locally from Base32 secrets or otpauth:// URIs using SHA-1, SHA-256, or SHA-512 in your browser.","applicationCategory":"SecurityApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["RFC 6238 compliant HMAC-based time codes via browser Web Crypto (SHA-1, SHA-256, and SHA-512)","Supports Base32 secret keys and standard otpauth://totp/ setup URI imports","Configurable 6- or 8-digit output codes and custom 30s or 60s refresh periods","Tab-scoped session pins with JSON import/export and UTCtime clock sync with device fallback"],"keywords":"TOTP generator, 2FA code generator, online authenticator, Base32 TOTP, otpauth URI, RFC 6238, two factor authentication tool","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"TOTP Code Generator","item":"https://www.gabibrawl.dev/tool-pages/totp-code-generator/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it safe to test a TOTP secret here?","acceptedAnswer":{"@type":"Answer","text":"All HMAC-SHA calculations run locally via your browser's Web Crypto API, and secrets are never sent to a server or added to share URLs."}},{"@type":"Question","name":"Which algorithms and code lengths are supported?","acceptedAnswer":{"@type":"Answer","text":"The generator supports SHA-1, SHA-256, and SHA-512 algorithms, 6-digit or 8-digit codes, and 30-second or 60-second periods."}},{"@type":"Question","name":"Why does the tool check UTC time?","acceptedAnswer":{"@type":"Answer","text":"TOTP codes depend on accurate UTC timestamps; syncing against UTCtime helps prevent drift if your local system clock is slightly off."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/totp/generator.js" defer></script>
+  <script src="../../tools/totp/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Security</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">TOTP Code Generator</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=totp">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Security · Local</span>
+        <h1>TOTP Code Generator</h1>
+        <p class="static-tool-lead">Generate live RFC 6238 two-factor authentication codes from Base32 setup keys or otpauth:// URIs using Web Crypto HMAC in your browser.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive TOTP Code Generator">
+      <div data-static-tool-root data-tool-id="totp">
+        <div class="static-tool-fallback">
+          <p>Generate RFC 6238 TOTP two-factor authentication codes locally from Base32 secrets or otpauth:// URIs using SHA-1, SHA-256, or SHA-512 in your browser.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=totp">Open TOTP Code Generator</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="TOTP Code Generator documentation">
+      <article class="static-info-card">
+        <h2>About TOTP Code Generator</h2>
+        <p>Test or recover TOTP two-factor authentication tokens directly on your device without installing an app or uploading secret keys to third-party servers.</p><p>Paste a Base32 setup secret or import an otpauth://totp/ URI to view live 6- or 8-digit passcodes with countdown timers and optional tab-only pinning.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>RFC 6238 compliant HMAC-based time codes via browser Web Crypto (SHA-1, SHA-256, and SHA-512)</li><li>Supports Base32 secret keys and standard otpauth://totp/ setup URI imports</li><li>Configurable 6- or 8-digit output codes and custom 30s or 60s refresh periods</li><li>Tab-scoped session pins with JSON import/export and UTCtime clock sync with device fallback</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Enter an account label and Base32 secret, or click Import setup URI to paste an otpauth:// link.</li><li>Expand Advanced settings if your service requires SHA-256, SHA-512, 8 digits, or a 60-second period.</li><li>Add the authenticator to view the live countdown and copy the current 2FA code.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>Your Base32 secrets stay in browser memory and tab sessionStorage only—they are never uploaded or embedded in share links.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Is it safe to test a TOTP secret here?</dt>
+            <dd>All HMAC-SHA calculations run locally via your browser&#39;s Web Crypto API, and secrets are never sent to a server or added to share URLs.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Which algorithms and code lengths are supported?</dt>
+            <dd>The generator supports SHA-1, SHA-256, and SHA-512 algorithms, 6-digit or 8-digit codes, and 30-second or 60-second periods.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Why does the tool check UTC time?</dt>
+            <dd>TOTP codes depend on accurate UTC timestamps; syncing against UTCtime helps prevent drift if your local system clock is slightly off.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../password-generator/">
+            <strong>Password &amp; Passphrase Generator</strong>
+            <span>Create cryptographically random passwords or multi-word Diceware passphrases locally on your device with transparent bit-entropy estimates.</span>
+          </a>
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+          <a class="static-related-link" href="../qr-code-scanner/">
+            <strong>QR Scanner</strong>
+            <span>Decode QR codes directly in your browser using a live webcam or local image files—with safe URL domain inspection and Wi-Fi credential parsing.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 13 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=totp">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

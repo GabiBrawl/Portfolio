@@ -12,6 +12,80 @@ let currentGalleryPreviewCount = null;
 let unmountTool = null;
 
   // Constants
+  const SITE_ORIGIN = 'https://www.gabibrawl.dev';
+  const DEFAULT_DESCRIPTION = 'Gabriel Yassin aka GabiBrawl. Developer, programmer and electronics enthusiast building clean web pages, custom hardware, and free online tools.';
+  const DEFAULT_IMAGE = `${SITE_ORIGIN}/assets/images/embed.png`;
+  const TOOL_PAGE_SLUGS = {
+    subnet: 'subnet-calculator',
+    password: 'password-generator',
+    totp: 'totp-code-generator',
+    hash: 'hash-generator',
+    sweep: 'audio-frequency-sweep',
+    resistor: 'resistor-color-code-calculator',
+    palette: 'color-palette-generator',
+    text: 'unicode-text-styles',
+    invisible: 'invisible-characters',
+    base64: 'base64-encoder-decoder',
+    'qr-generator': 'qr-code-generator',
+    qr: 'qr-code-scanner',
+    'world-clock': 'world-clock'
+  };
+
+  const slugifyTitle = value => String(value || '')
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  function setMetaContent(selector, content) {
+    const element = document.querySelector(selector);
+    if (element) element.content = content;
+  }
+
+  function setCanonicalUrl(url) {
+    let link = document.querySelector('link[rel="canonical"]');
+    if (!url) {
+      link?.remove();
+      return;
+    }
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.appendChild(link);
+    }
+    link.href = url;
+  }
+
+  function setRobotsDirective(content) {
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!content) {
+      meta?.remove();
+      return;
+    }
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'robots';
+      document.head.appendChild(meta);
+    }
+    meta.content = content;
+  }
+
+  function applyPageMetadata({ title, description = DEFAULT_DESCRIPTION, url = `${SITE_ORIGIN}/`, image = DEFAULT_IMAGE, canonical = url, robots = null }) {
+    document.title = title;
+    setMetaContent('meta[name="description"]', description);
+    setMetaContent('meta[property="og:title"]', title);
+    setMetaContent('meta[property="og:description"]', description);
+    setMetaContent('meta[property="og:image"]', image);
+    setMetaContent('meta[property="og:url"]', url);
+    setMetaContent('meta[property="twitter:title"]', title);
+    setMetaContent('meta[property="twitter:description"]', description);
+    setMetaContent('meta[property="twitter:image"]', image);
+    setMetaContent('meta[property="twitter:url"]', url);
+    setCanonicalUrl(canonical);
+    setRobotsDirective(robots);
+  }
+
   const backLinkHTML = (label, href = '#', attributes = '') => `<a href="${href}" class="back-link" ${attributes}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>${label}</a>`;
   const LOADING_HTML = '<p style="padding: 40px; text-align: center;">Loading project...</p>';
   const ERROR_HTML = (message) => `
@@ -65,12 +139,16 @@ let unmountTool = null;
             renderContent();
             wireInteractions();
           } else {
+            setRobotsDirective('noindex');
+            setCanonicalUrl(null);
             const dynamicContent = document.getElementById('dynamic-content');
             dynamicContent.innerHTML = ERROR_HTML('Invalid project data format');
           }
         })
         .catch(error => {
           console.error('Error loading project:', error);
+          setRobotsDirective('noindex');
+          setCanonicalUrl(null);
           const isOffline = !navigator.onLine || error.message.includes('fetch') || error.message.includes('network');
           const errorMessage = isOffline
             ? 'You appear to be offline. Please check your internet connection to view this project.'
@@ -192,7 +270,12 @@ let unmountTool = null;
   window.renderContent = renderContent;
 
   function renderToolsView(container) {
-    document.title = "Tools | Gabriel Yassin's Portfolio";
+    applyPageMetadata({
+      title: "Tools | Gabriel Yassin's Portfolio",
+      description: 'Free browser-based developer, security, networking, electronics, design, QR, and world time tools running locally on your device.',
+      url: `${SITE_ORIGIN}/tool-pages/`,
+      canonical: `${SITE_ORIGIN}/tool-pages/`
+    });
     const catalog = [
       { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
       { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
@@ -207,10 +290,10 @@ let unmountTool = null;
       { id: 'qr-generator', category: 'Codes', code: 'COD', availability: 'Local', tags: ['QR code', 'Wi-Fi', 'PNG', 'SVG'] },
       { id: 'qr', category: 'Codes', code: 'COD', availability: 'Camera', tags: ['QR code', 'QR decoder', 'Webcam'] },
       { id: 'world-clock', category: 'Time', code: 'TIM', availability: 'Online', tags: ['Time zones', 'UTC', 'IANA'] }
-    ].map(entry => ({ ...entry, tool: window.portfolioTools.get(entry.id) })).filter(entry => entry.tool);
+    ].map(entry => ({ ...entry, slug: TOOL_PAGE_SLUGS[entry.id] || entry.id, tool: window.portfolioTools.get(entry.id) })).filter(entry => entry.tool);
     const categories = [...new Set(catalog.map(entry => entry.category))];
     const card = (entry, index) => `
-      <a class="tool-card tool-catalog-card" href="?tools=${encodeURIComponent(entry.id)}" data-tools-navigation data-category="${entry.category}" data-searchable="${entry.tool.title} ${entry.tool.description} ${entry.category} ${entry.tags.join(' ')}" aria-label="Open ${entry.tool.title}">
+      <a class="tool-card tool-catalog-card" href="tool-pages/${encodeURIComponent(entry.slug)}/" data-tools-navigation="?tools=${encodeURIComponent(entry.id)}" data-category="${entry.category}" data-searchable="${entry.tool.title} ${entry.tool.description} ${entry.category} ${entry.tags.join(' ')}" aria-label="Open ${entry.tool.title}">
         <div class="tool-card-heading"><div><span class="tool-card-code">${entry.code}-${String(index + 1).padStart(2, '0')}</span><h3>${entry.tool.title}</h3></div><span class="tool-card-tag">${entry.availability}</span></div>
         <p>${entry.tool.description}</p>
         <div class="tags tool-card-topics">${entry.tags.map(tag => `<span>${tag}</span>`).join('')}</div>
@@ -282,7 +365,22 @@ let unmountTool = null;
     const canonicalId = toolId === 'sample_tool' ? 'subnet' : toolId === 'gothic' ? 'text' : toolId;
     const tool = window.portfolioTools.get(canonicalId);
     const title = tool ? tool.title : 'Tool not found';
-    document.title = `${title} | Gabriel Yassin's Portfolio`;
+    const toolSlug = TOOL_PAGE_SLUGS[canonicalId];
+    if (tool && toolSlug) {
+      const toolUrl = `${SITE_ORIGIN}/tool-pages/${toolSlug}/`;
+      applyPageMetadata({
+        title: `${title} | Gabriel Yassin's Portfolio`,
+        description: tool.description,
+        url: toolUrl,
+        canonical: toolUrl
+      });
+    } else {
+      applyPageMetadata({
+        title: `${title} | Gabriel Yassin's Portfolio`,
+        canonical: null,
+        robots: 'noindex'
+      });
+    }
     container.querySelector('#dynamic-content').innerHTML = `
       <div class="tool-page${tool?.pageClass ? ` ${tool.pageClass}` : ''}">
         <header class="tool-page-header">
@@ -343,11 +441,12 @@ let unmountTool = null;
   }
 
   function renderProjectsListView(container) {
-    document.title = "Gabriel Yassin's Portfolio";
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.content = "Gabi's Portfolio";
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.content = "Full-stack developer, programmer and electronics enthusiast building clean web pages and custom hardware.";
+    applyPageMetadata({
+      title: "Gabriel Yassin's Portfolio — Developer, Hardware & Online Tools",
+      description: DEFAULT_DESCRIPTION,
+      url: `${SITE_ORIGIN}/`,
+      canonical: `${SITE_ORIGIN}/`
+    });
 
     const dynamicContent = document.getElementById('dynamic-content');
     dynamicContent.innerHTML = '<p style="padding: 40px; text-align: center;">Loading projects...</p>';
@@ -371,12 +470,13 @@ let unmountTool = null;
 
       validProjects.forEach(project => {
         if (!project.flags.includes('disabled')) {
+          const projectSlug = slugifyTitle(project.title);
           html += `
             <div class="project" data-project-id="${project.id}" tabindex="0" role="button" aria-label="Open ${project.title}">
               <img src="${project.image}" alt="Project Image" width="400" height="200" loading="lazy" decoding="async">
               ${project.logo ? `<img class="project-logo" src="${project.logo}" alt="Project Logo" style="${project.logoStyle}">` : ''}
               ${project.flags.includes('in-progress') ? '<span class="in-progress-badge">In Progress</span>' : ''}
-              <h3>${project.title}</h3>
+              <h3><a class="project-card-link" href="project-pages/${projectSlug}/" data-project-link="${project.id}">${project.title}</a></h3>
               <p>${project.description}</p>
               <div class="tags">
                 ${project.tags.map(tag =>
@@ -553,23 +653,18 @@ let unmountTool = null;
   }
 
   function updateMetaTags(data) {
-    document.title = data.metaTitle;
-
-    const setMetaContent = (selector, content) => {
-      const element = document.querySelector(selector);
-      if (element) {
-        element.content = content;
-      }
-    };
-
-    setMetaContent('meta[property="og:title"]', data.metaTitle);
-    setMetaContent('meta[property="og:description"]', data.description);
-    setMetaContent('meta[property="og:image"]', data.metaImage);
-    setMetaContent('meta[property="og:url"]', data.metaUrl || `${window.location.origin}${window.location.pathname}`);
-    setMetaContent('meta[property="twitter:title"]', data.metaTitle);
-    setMetaContent('meta[property="twitter:description"]', data.description);
-    setMetaContent('meta[property="twitter:image"]', data.metaImage);
-    setMetaContent('meta[name="description"]', data.description);
+    const projectSlug = slugifyTitle(data.title);
+    const canonical = projectSlug ? `${SITE_ORIGIN}/project-pages/${projectSlug}/` : `${SITE_ORIGIN}/`;
+    const image = String(data.metaImage || DEFAULT_IMAGE).replace(/^https:\/\/gabibrawl\.github\.io\/Portfolio\//i, `${SITE_ORIGIN}/`);
+    const isDisabled = Array.isArray(data.flags) && data.flags.includes('disabled');
+    applyPageMetadata({
+      title: data.metaTitle,
+      description: data.description,
+      image,
+      url: data.metaUrl || canonical,
+      canonical: isDisabled ? null : canonical,
+      robots: isDisabled ? 'noindex, follow' : null
+    });
   }
 
 function wireInteractions() {
@@ -599,7 +694,15 @@ function wireInteractions() {
 
 function handleProjectClick(e) {
   const card = e.target.closest('.project');
-  if (card && !e.target.closest('a')) {
+  if (!card) return;
+  const projectLink = e.target.closest('.project-card-link');
+  if (projectLink) {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigateToProject(card.dataset.projectId);
+    return;
+  }
+  if (!e.target.closest('a')) {
     const projectId = card.dataset.projectId;
     navigateToProject(projectId);
   }
@@ -636,12 +739,16 @@ function handleProjectKeydown(e) {
               }
             }
           } else {
+            setRobotsDirective('noindex');
+            setCanonicalUrl(null);
             const dynamicContent = document.getElementById('dynamic-content');
             dynamicContent.innerHTML = ERROR_HTML('Invalid project data format');
           }
         })
         .catch(error => {
           console.error('Error loading project:', error);
+          setRobotsDirective('noindex');
+          setCanonicalUrl(null);
           const dynamicContent = document.getElementById('dynamic-content');
           const isOffline = !navigator.onLine || error.message.includes('fetch') || error.message.includes('network');
           dynamicContent.innerHTML = ERROR_HTML(
@@ -687,7 +794,7 @@ function handleProjectPageClick(e) {
   if (toolsNavigation) {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    history.pushState(null, '', toolsNavigation.getAttribute('href'));
+    history.pushState(null, '', toolsNavigation.dataset.toolsNavigation || toolsNavigation.getAttribute('href'));
     renderContent();
     wireInteractions();
     if (toolsNavigation.matches('.tool-catalog-card') && window.innerWidth <= CONFIG.MOBILE_BREAKPOINT) {

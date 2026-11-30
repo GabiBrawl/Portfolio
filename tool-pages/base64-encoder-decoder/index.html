@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online Base64 Encoder &amp; Decoder — UTF-8 &amp; Base64URL | Gabi&#39;s Tools</title>
+  <meta name="description" content="Encode UTF-8 text to Base64 and decode standard or URL-safe Base64 (Base64URL) locally in your browser with strict validation and instant output swapping.">
+  <meta name="keywords" content="base64 encode, base64 decode, base64 converter, base64url decoder, utf-8 to base64, online base64 tool">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/base64-encoder-decoder/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Online Base64 Encoder &amp; Decoder — UTF-8 &amp; Base64URL | Gabi&#39;s Tools">
+  <meta property="og:description" content="Encode UTF-8 text to Base64 and decode standard or URL-safe Base64 (Base64URL) locally in your browser with strict validation and instant output swapping.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/base64-encoder-decoder/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Online Base64 Encoder &amp; Decoder — UTF-8 &amp; Base64URL | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Encode UTF-8 text to Base64 and decode standard or URL-safe Base64 (Base64URL) locally in your browser with strict validation and instant output swapping.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Base64 Encoder / Decoder","url":"https://www.gabibrawl.dev/tool-pages/base64-encoder-decoder/","description":"Encode UTF-8 text to Base64 and decode standard or URL-safe Base64 (Base64URL) locally in your browser with strict validation and instant output swapping.","applicationCategory":"CodesApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Full UTF-8 encoding via TextEncoder and strict fatal UTF-8 validation during decoding","Automatically accepts both standard Base64 (+ and /) and URL-safe Base64URL (- and _) when decoding","Ignores line breaks and whitespace in encoded payloads and catches malformed Base64 input","One-click Copy output and Use output as input reversal button"],"keywords":"base64 encode, base64 decode, base64 converter, base64url decoder, utf-8 to base64, online base64 tool","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Base64 Encoder / Decoder","item":"https://www.gabibrawl.dev/tool-pages/base64-encoder-decoder/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the decoder handle URL-safe Base64 (Base64URL)?","acceptedAnswer":{"@type":"Answer","text":"Yes. Decode mode normalizes - and _ characters as well as whitespace/newlines automatically before decoding UTF-8 bytes."}},{"@type":"Question","name":"Does Base64 work properly with emojis and non-ASCII characters?","acceptedAnswer":{"@type":"Answer","text":"Yes. Text is encoded to UTF-8 bytes before Base64 conversion so multi-byte characters and emojis round-trip cleanly."}},{"@type":"Question","name":"Is Base64 encryption?","acceptedAnswer":{"@type":"Answer","text":"No. Base64 is a reversible text encoding for binary or UTF-8 data, not encryption or security."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/base64/codec.js" defer></script>
+  <script src="../../tools/base64/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Codes</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Base64 Encoder / Decoder</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=base64">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Codes · Local</span>
+        <h1>Base64 Encoder / Decoder</h1>
+        <p class="static-tool-lead">Encode UTF-8 text to Base64 and decode both standard Base64 and URL-safe Base64URL strings right in your browser.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Base64 Encoder / Decoder">
+      <div data-static-tool-root data-tool-id="base64">
+        <div class="static-tool-fallback">
+          <p>Encode UTF-8 text to Base64 and decode standard or URL-safe Base64 (Base64URL) locally in your browser with strict validation and instant output swapping.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=base64">Open Base64 Encoder / Decoder</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Base64 Encoder / Decoder documentation">
+      <article class="static-info-card">
+        <h2>About Base64 Encoder / Decoder</h2>
+        <p>Convert plain UTF-8 text—including accents and emojis—into clean Base64, or decode standard and URL-safe (- and _) Base64 payloads with strict UTF-8 validation.</p><p>Spot malformed padding or invalid byte sequences immediately, and click Use output as input to round-trip values in one click.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Full UTF-8 encoding via TextEncoder and strict fatal UTF-8 validation during decoding</li><li>Automatically accepts both standard Base64 (+ and /) and URL-safe Base64URL (- and _) when decoding</li><li>Ignores line breaks and whitespace in encoded payloads and catches malformed Base64 input</li><li>One-click Copy output and Use output as input reversal button</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Choose Encode or Decode in the toolbar.</li><li>Paste your UTF-8 text or Base64 string into the left pane and click Encode/Decode.</li><li>Copy the converted result or click Use output as input to test round-trip decoding.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>All encoding and decoding stay strictly on your device; share links save only the selected mode.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Does the decoder handle URL-safe Base64 (Base64URL)?</dt>
+            <dd>Yes. Decode mode normalizes - and _ characters as well as whitespace/newlines automatically before decoding UTF-8 bytes.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Does Base64 work properly with emojis and non-ASCII characters?</dt>
+            <dd>Yes. Text is encoded to UTF-8 bytes before Base64 conversion so multi-byte characters and emojis round-trip cleanly.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Is Base64 encryption?</dt>
+            <dd>No. Base64 is a reversible text encoding for binary or UTF-8 data, not encryption or security.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+          <a class="static-related-link" href="../qr-code-generator/">
+            <strong>QR Generator</strong>
+            <span>Build crisp PNG and SVG QR codes locally for URLs, Wi-Fi networks, vCard contacts, emails, phone numbers, SMS messages, and map coordinates.</span>
+          </a>
+          <a class="static-related-link" href="../subnet-calculator/">
+            <strong>Subnet Calculator</strong>
+            <span>Calculate IPv4 network ranges, CIDR prefixes, dotted-decimal masks, wildcard masks, and usable host counts instantly in your browser.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 13 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=base64">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

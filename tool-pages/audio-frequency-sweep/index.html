@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online Audio Frequency Sweep Generator (20 Hz–20 kHz) | Gabi&#39;s Tools</title>
+  <meta name="description" content="Play and export 20 Hz to 20 kHz audio frequency sweeps with sine, triangle, square, or sawtooth waveforms, linear or logarithmic curves, and 16-bit WAV download.">
+  <meta name="keywords" content="frequency sweep generator, audio frequency sweep, 20hz to 20khz test, speaker test tone, headphone frequency response, sine sweep WAV export">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/audio-frequency-sweep/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Online Audio Frequency Sweep Generator (20 Hz–20 kHz) | Gabi&#39;s Tools">
+  <meta property="og:description" content="Play and export 20 Hz to 20 kHz audio frequency sweeps with sine, triangle, square, or sawtooth waveforms, linear or logarithmic curves, and 16-bit WAV download.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/audio-frequency-sweep/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Online Audio Frequency Sweep Generator (20 Hz–20 kHz) | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Play and export 20 Hz to 20 kHz audio frequency sweeps with sine, triangle, square, or sawtooth waveforms, linear or logarithmic curves, and 16-bit WAV download.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../tools/sweep/sweep.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Audio Check (Frequency Sweep)","url":"https://www.gabibrawl.dev/tool-pages/audio-frequency-sweep/","description":"Play and export 20 Hz to 20 kHz audio frequency sweeps with sine, triangle, square, or sawtooth waveforms, linear or logarithmic curves, and 16-bit WAV download.","applicationCategory":"Audio & ElectronicsApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Real-time frequency sweep playback across 20 Hz–20 kHz (10 Hz–24 kHz bounds)","Selectable sine, triangle, square, and sawtooth waveforms with logarithmic (exponential) or linear curves","Live acoustic band readout, musical note + cents estimation, and dBFS perceptual volume scaling","One-click uncompressed 16-bit PCM WAV export and copyable sweep specification summary"],"keywords":"frequency sweep generator, audio frequency sweep, 20hz to 20khz test, speaker test tone, headphone frequency response, sine sweep WAV export","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Audio Check (Frequency Sweep)","item":"https://www.gabibrawl.dev/tool-pages/audio-frequency-sweep/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Should I use an exponential or linear frequency sweep?","acceptedAnswer":{"@type":"Answer","text":"Exponential (logarithmic) sweeps spend equal time per octave and match human pitch perception, making them ideal for testing speakers and headphones."}},{"@type":"Question","name":"Can I download the frequency sweep as a WAV file?","acceptedAnswer":{"@type":"Answer","text":"Yes. Clicking Download WAV renders an uncompressed 16-bit PCM WAV file directly in your browser without needing an external server."}},{"@type":"Question","name":"Is it safe to run high-volume sweeps on headphones?","acceptedAnswer":{"@type":"Answer","text":"Always start at low volume (the default is 40%) and avoid high levels around sensitive frequencies or square/sawtooth waveforms."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/sweep/generator.js" defer></script>
+  <script src="../../tools/sweep/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Audio &amp; Electronics</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Audio Check (Frequency Sweep)</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=sweep">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Audio &amp; Electronics · Local</span>
+        <h1>Audio Check (Frequency Sweep)</h1>
+        <p class="static-tool-lead">Test speakers, headphones, room acoustics, and hearing range with precision 20 Hz–20 kHz frequency sweeps and uncompressed WAV export.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Audio Check (Frequency Sweep)">
+      <div data-static-tool-root data-tool-id="sweep">
+        <div class="static-tool-fallback">
+          <p>Play and export 20 Hz to 20 kHz audio frequency sweeps with sine, triangle, square, or sawtooth waveforms, linear or logarithmic curves, and 16-bit WAV download.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=sweep">Open Audio Check (Frequency Sweep)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Audio Check (Frequency Sweep) documentation">
+      <article class="static-info-card">
+        <h2>About Audio Check (Frequency Sweep)</h2>
+        <p>Audio Check synthesizes smooth frequency sweeps in real time using the Web Audio API, displaying live frequency, acoustic band classification, and musical pitch estimation.</p><p>Customize start and end frequencies (10 Hz–24 kHz), duration (0.5–60s), waveform shape, logarithmic or linear progression, and export a clean 16-bit PCM WAV file.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Real-time frequency sweep playback across 20 Hz–20 kHz (10 Hz–24 kHz bounds)</li><li>Selectable sine, triangle, square, and sawtooth waveforms with logarithmic (exponential) or linear curves</li><li>Live acoustic band readout, musical note + cents estimation, and dBFS perceptual volume scaling</li><li>One-click uncompressed 16-bit PCM WAV export and copyable sweep specification summary</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Set your start frequency, end frequency, duration, waveform, and sweep curve.</li><li>Lower your speaker or headphone volume to a comfortable level, then press Start sweep.</li><li>Click Download WAV anytime to save the synthesized sweep as a local WAV audio file.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>All audio synthesis and WAV encoding run locally in your browser. Share links store only sweep configuration parameters.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Should I use an exponential or linear frequency sweep?</dt>
+            <dd>Exponential (logarithmic) sweeps spend equal time per octave and match human pitch perception, making them ideal for testing speakers and headphones.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Can I download the frequency sweep as a WAV file?</dt>
+            <dd>Yes. Clicking Download WAV renders an uncompressed 16-bit PCM WAV file directly in your browser without needing an external server.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Is it safe to run high-volume sweeps on headphones?</dt>
+            <dd>Always start at low volume (the default is 40%) and avoid high levels around sensitive frequencies or square/sawtooth waveforms.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../resistor-color-code-calculator/">
+            <strong>Resistor Color Codes</strong>
+            <span>Decode 3-, 4-, 5-, and 6-band axial resistor color stripes into ohms, tolerance, and temperature coefficient—or enter a value to find the bands.</span>
+          </a>
+          <a class="static-related-link" href="../world-clock/">
+            <strong>World Clock</strong>
+            <span>Check accurate live time across global cities and any IANA time zone, complete with fullscreen mode and UTCtime synchronization.</span>
+          </a>
+          <a class="static-related-link" href="../subnet-calculator/">
+            <strong>Subnet Calculator</strong>
+            <span>Calculate IPv4 network ranges, CIDR prefixes, dotted-decimal masks, wildcard masks, and usable host counts instantly in your browser.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 13 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=sweep">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

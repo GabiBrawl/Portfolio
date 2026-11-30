@@ -621,6 +621,25 @@ body[data-tools-toggle-style="flare"] #tools-link[aria-current="page"] {
   margin-bottom: 8px;
 }
 
+.project-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.projects-fallback ul {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  display: grid;
+  gap: 10px;
+}
+
+.projects-fallback a {
+  color: var(--primary);
+  font-family: "Special Gothic Condensed One", sans-serif;
+  text-underline-offset: 4px;
+}
+
 .project p {
   font-family: "Special Gothic Condensed One", sans-serif;
   font-size: 0.95rem;
