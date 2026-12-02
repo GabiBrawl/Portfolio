@@ -26,7 +26,7 @@ Audio Check lives in `sweep/` and opens at `?tools=sweep`. It generates continuo
 
 The TOTP generator lives in `totp/` and opens at `?tools=totp`. It generates RFC 6238-compatible 6- or 8-digit codes from Base32 secrets or standard `otpauth://` URIs, using the browser's Web Crypto API. Secrets remain in memory only and are never added to share links. Checks: `node --test tools/totp/generator.test.js`.
 
-The hash generator lives in `hash/` and opens at `?tools=hash`. It creates SHA-1, SHA-256, SHA-384, and SHA-512 checksums for text and local files with the browser's Web Crypto API. Input content remains local and is never added to share links. Checks: `node --test tools/hash/generator.test.js`.
+The Hash Generator opens at `?tools=hash`. It uses Web Crypto to calculate SHA-1, SHA-256, SHA-384, and SHA-512 checksums for text and local files. Checks: `node --test tools/hash/generator.test.js`.
 
 The world clock lives in `world-clock/` and opens at `?tools=world-clock`. It shows a large live clock, lets users add and select IANA time zones, and syncs against UTCtime with a device-clock fallback.
 
@@ -38,4 +38,6 @@ Static project pages are generated into `project-pages/{slug}/` from `posts/inde
 
 Design references: [Coolors generator workflow](https://coolors-help.zendesk.com/hc/en-us/articles/360010581980-Generate-a-palette), [Calculator.net subnet inputs](https://www.calculator.net/ip-subnet-calculator.html), [Unicode character mappings](https://www.unicode.org/charts/PDF/U1D400.pdf), and [Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share).
 
-The Base64 encoder and decoder lives in `base64/` and opens at `?tools=base64`. It converts UTF-8 text locally and decodes standard and URL-safe Base64. Share links include the conversion mode only.
+The Text Converter opens at `?tools=base64` and updates results as you type. Checks: `node --test tools/base64/transforms.test.js`.
+
+Text Encryption opens at `?tools=encryption`. AES-256-GCM ciphertext uses the versioned `aes256gcm-v1:` format with PBKDF2-SHA-256 (600,000 iterations), a random 16-byte salt, and a random 12-byte nonce. Triple DES, Rabbit, and RC4 use the CryptoJS salted format with the bundled CryptoJS 4.2.0 library. See `encryption/CRYPTOJS-LICENSE.txt`. Share links include settings only. Checks: `node --test tools/encryption/encryption.test.js`.

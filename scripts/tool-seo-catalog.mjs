@@ -173,7 +173,7 @@ export const TOOL_SEO_CATALOG = [
     ],
     scripts: ['tools/hash/generator.js', 'tools/hash/index.js'],
     styles: [],
-    related: ['base64-encoder-decoder', 'password-generator', 'totp-code-generator']
+    related: ['base64-encoder-decoder', 'text-encryption', 'password-generator']
   },
   {
     id: 'sweep',
@@ -310,28 +310,26 @@ export const TOOL_SEO_CATALOG = [
   {
     id: 'cron-chmod',
     slug: 'cron-chmod-calculator',
-    name: 'Cron Expression & Chmod Permissions Calculator',
+    name: 'Cron Expression Calculator',
     category: 'System',
     availability: 'Local',
-    seoTitle: "Cron Expression & Chmod Permissions Calculator | Gabi's Tools",
-    metaDescription: 'Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.',
-    keywords: 'cron expression calculator, cron schedule preview, chmod calculator, unix permissions calculator, octal permissions',
-    lead: 'Preview cron schedules and convert Unix permission modes in a single browser tool.',
+    seoTitle: "Cron Expression Calculator | Gabi's Tools",
+    metaDescription: 'Validate five-field cron expressions and preview their next five runs in UTC.',
+    keywords: 'cron expression calculator, cron schedule preview, crontab, UTC cron',
+    lead: 'Validate a cron expression and see when it will run.',
     overview: [
-      'The cron calculator validates standard five-field expressions, including lists, ranges, steps, month and weekday names, and aliases such as @daily.',
-      'The chmod calculator converts octal and symbolic modes and lets you adjust owner, group, and other permissions and the setuid, setgid, and sticky bits.'
+      'The cron calculator validates standard five-field expressions, including lists, ranges, steps, month and weekday names, and aliases such as @daily.'
     ],
     features: [
       'Next five matching cron runs in UTC',
       'Cron presets for common schedules',
-      'Two-way octal and symbolic permission conversion',
-      'Copy results and share the current settings'
+      'Copy or share the current expression'
     ],
     howTo: [
-      'Choose Cron and enter a five-field expression or select a preset.',
-      'Choose Chmod to type an octal mode such as 755, type symbolic permissions such as rwxr-xr-x, or toggle the permission bits.'
+      'Enter a five-field expression or select a preset.',
+      'Check the upcoming runs in UTC.'
     ],
-    privacy: 'Calculations run locally in your browser. Share links include the selected tab, cron expression, and octal mode.',
+    privacy: 'Calculations run locally in your browser. Share links include the cron expression.',
     faqs: [
       {
         question: 'What time zone does the cron preview use?',
@@ -340,15 +338,49 @@ export const TOOL_SEO_CATALOG = [
       {
         question: 'How do day of month and day of week interact?',
         answer: 'When both fields are restricted, a match in either field counts. When a field starts with an asterisk, both fields must match.'
-      },
-      {
-        question: 'What does a fourth octal digit represent?',
-        answer: 'The leading digit represents special bits. Setuid is 4, setgid is 2, and sticky is 1. Add those values when combining bits.'
       }
     ],
     scripts: ['tools/cron-chmod/calculator.js', 'tools/cron-chmod/index.js'],
     styles: [],
-    related: ['world-clock', 'base64-encoder-decoder', 'hash-generator']
+    related: ['world-clock', 'chmod-permissions-calculator', 'hash-generator']
+  },
+  {
+    id: 'chmod',
+    slug: 'chmod-permissions-calculator',
+    name: 'Chmod Permissions Calculator',
+    category: 'System',
+    availability: 'Local',
+    seoTitle: "Chmod Permissions Calculator | Gabi's Tools",
+    metaDescription: 'Convert Unix file permissions between octal and symbolic notation and toggle owner, group, other, and special permission bits.',
+    keywords: 'chmod calculator, Unix permissions, file mode, octal permissions, rwxr-xr-x',
+    lead: 'Convert Unix permission modes or build a mode by choosing individual bits.',
+    overview: [
+      'Convert between octal modes such as 755 and symbolic permissions such as rwxr-xr-x.',
+      'Adjust owner, group, and other permissions, plus setuid, setgid, and sticky bits.'
+    ],
+    features: [
+      'Live two-way octal and symbolic conversion',
+      'Read, write, execute, and special bit toggles',
+      'Copy the octal mode or share the current settings'
+    ],
+    howTo: [
+      'Enter an octal or symbolic mode, or toggle the permission bits.',
+      'Read the equivalent mode or click Copy octal.'
+    ],
+    privacy: 'Calculations run locally in your browser. Share links include the octal mode.',
+    faqs: [
+      {
+        question: 'What does a fourth octal digit represent?',
+        answer: 'The leading digit represents special bits. Setuid is 4, setgid is 2, and sticky is 1. Add those values when combining bits.'
+      },
+      {
+        question: 'Can I paste permissions from ls?',
+        answer: 'Yes. The symbolic field accepts permissions with a file type prefix, such as drwxr-xr-x.'
+      }
+    ],
+    scripts: ['tools/cron-chmod/calculator.js', 'tools/chmod/index.js'],
+    styles: [],
+    related: ['cron-chmod-calculator', 'hash-generator', 'world-clock']
   },
   {
     id: 'palette',
@@ -485,29 +517,28 @@ export const TOOL_SEO_CATALOG = [
   {
     id: 'base64',
     slug: 'base64-encoder-decoder',
-    name: 'Base64 Encoder / Decoder',
+    name: 'Text Converter',
     category: 'Codes',
     availability: 'Local',
-    seoTitle: 'Online Base64 Encoder & Decoder — UTF-8 & Base64URL | Gabi\'s Tools',
-    metaDescription: 'Encode UTF-8 text to Base64 and decode standard or URL-safe Base64 (Base64URL) locally in your browser with strict validation and instant output swapping.',
-    keywords: 'base64 encode, base64 decode, base64 converter, base64url decoder, utf-8 to base64, online base64 tool',
-    lead: 'Encode UTF-8 text to Base64 and decode both standard Base64 and URL-safe Base64URL strings right in your browser.',
+    seoTitle: "Text Converter — Base64, Hex, Binary & Morse | Gabi's Tools",
+    metaDescription: 'Encode and decode Base64, Base64URL, Hex, Binary, and Morse or apply Reverse, ROT13, Atbash, and Caesar with live results in your browser.',
+    keywords: 'base64 encoder, base64url decoder, hex converter, binary converter, morse code, text transformations',
+    lead: 'Encode, decode, or transform text and see the result as you type.',
     overview: [
-      'Convert plain UTF-8 text—including accents and emojis—into clean Base64, or decode standard and URL-safe (- and _) Base64 payloads with strict UTF-8 validation.',
-      'Spot malformed padding or invalid byte sequences immediately, and click Use output as input to round-trip values in one click.'
+      'Convert text to or from Base64, Base64URL, Hex, Binary, and Morse.',
+      'Reverse text or apply ROT13, Atbash, or a Caesar shift.'
     ],
     features: [
-      'Full UTF-8 encoding via TextEncoder and strict fatal UTF-8 validation during decoding',
-      'Automatically accepts both standard Base64 (+ and /) and URL-safe Base64URL (- and _) when decoding',
-      'Ignores line breaks and whitespace in encoded payloads and catches malformed Base64 input',
-      'One-click Copy output and Use output as input reversal button'
+      'UTF-8 encoding and decoding with Base64, Base64URL, Hex, and Binary',
+      'Live conversion while typing',
+      'One-click copying and reverse conversion'
     ],
     howTo: [
-      'Choose Encode or Decode in the toolbar.',
-      'Paste your UTF-8 text or Base64 string into the left pane and click Encode/Decode.',
-      'Copy the converted result or click Use output as input to test round-trip decoding.'
+      'Select an encoding or text transformation.',
+      'Switch the direction if you want to decode, then enter your text.',
+      'Copy the result or convert it back.'
     ],
-    privacy: 'All encoding and decoding stay strictly on your device; share links save only the selected mode.',
+    privacy: 'Text stays on your device. Share links include tool settings only.',
     faqs: [
       {
         question: 'Does the decoder handle URL-safe Base64 (Base64URL)?',
@@ -522,9 +553,47 @@ export const TOOL_SEO_CATALOG = [
         answer: 'No. Base64 is a reversible text encoding for binary or UTF-8 data, not encryption or security.'
       }
     ],
-    scripts: ['tools/base64/codec.js', 'tools/base64/index.js'],
+    scripts: ['tools/base64/codec.js', 'tools/base64/transforms.js', 'tools/text-io.js', 'tools/base64/index.js'],
     styles: [],
-    related: ['hash-generator', 'qr-code-generator', 'subnet-calculator']
+    related: ['hash-generator', 'text-encryption', 'qr-code-generator']
+  },
+  {
+    id: 'encryption',
+    slug: 'text-encryption',
+    name: 'Text Encryption',
+    category: 'Security',
+    availability: 'Local',
+    seoTitle: "Text Encryption — AES-256-GCM & Legacy Ciphers | Gabi's Tools",
+    metaDescription: 'Encrypt and decrypt text locally with a passphrase using AES-256-GCM, or work with legacy CryptoJS ciphertext using Triple DES, Rabbit, or RC4.',
+    keywords: 'text encryption, AES-256-GCM, encrypt text, decrypt text, passphrase, CryptoJS',
+    lead: 'Encrypt or decrypt text using a passphrase. AES-256-GCM is selected by default.',
+    overview: [
+      'Encrypt text with AES-256-GCM and use the same passphrase to decrypt the result.',
+      'Triple DES, Rabbit, and RC4 are available for legacy CryptoJS ciphertext.'
+    ],
+    features: [
+      'AES-256-GCM with PBKDF2 key derivation',
+      'Triple DES, Rabbit, and RC4 compatibility',
+      'Copy ciphertext or plaintext directly from the browser'
+    ],
+    howTo: [
+      'Choose a cipher and switch direction if you want to decrypt.',
+      'Enter the text and a passphrase, then press Encrypt or Decrypt.'
+    ],
+    privacy: 'Plaintext, ciphertext, and passphrases stay on your device. Share links include the cipher and direction only.',
+    faqs: [
+      {
+        question: 'What format does the AES-256-GCM option use?',
+        answer: 'It uses the aes256gcm-v1 format, which carries the salt and nonce alongside the authenticated ciphertext.'
+      },
+      {
+        question: 'What format do the legacy ciphers use?',
+        answer: 'Triple DES, Rabbit, and RC4 use the CryptoJS salted passphrase format.'
+      }
+    ],
+    scripts: ['tools/text-io.js', 'tools/encryption/index.js'],
+    styles: [],
+    related: ['base64-encoder-decoder', 'hash-generator', 'password-generator']
   },
   {
     id: 'qr-generator',

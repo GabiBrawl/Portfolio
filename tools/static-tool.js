@@ -2,11 +2,23 @@
 (function () {
   'use strict';
 
+  function openLegacyChmodLink() {
+    if (window.readToolState().get('tab') !== 'chmod') return false;
+    const url = new URL('../chmod-permissions-calculator/', window.location.href);
+    url.hash = window.location.hash;
+    window.location.replace(url);
+    return true;
+  }
+
   function mountStaticTool() {
     const root = document.querySelector('[data-static-tool-root]');
     if (!root) return;
 
     const toolId = root.dataset.toolId;
+    if (toolId === 'cron-chmod') {
+      if (openLegacyChmodLink()) return;
+      window.addEventListener('hashchange', openLegacyChmodLink);
+    }
     const tool = window.portfolioTools?.get(toolId);
     if (!tool) return;
 

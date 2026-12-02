@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text Encryption — AES-256-GCM &amp; Legacy Ciphers | Gabi&#39;s Tools</title>
+  <meta name="description" content="Encrypt and decrypt text locally with a passphrase using AES-256-GCM, or work with legacy CryptoJS ciphertext using Triple DES, Rabbit, or RC4.">
+  <meta name="keywords" content="text encryption, AES-256-GCM, encrypt text, decrypt text, passphrase, CryptoJS">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/text-encryption/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Text Encryption — AES-256-GCM &amp; Legacy Ciphers | Gabi&#39;s Tools">
+  <meta property="og:description" content="Encrypt and decrypt text locally with a passphrase using AES-256-GCM, or work with legacy CryptoJS ciphertext using Triple DES, Rabbit, or RC4.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/text-encryption/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Text Encryption — AES-256-GCM &amp; Legacy Ciphers | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Encrypt and decrypt text locally with a passphrase using AES-256-GCM, or work with legacy CryptoJS ciphertext using Triple DES, Rabbit, or RC4.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Text Encryption","url":"https://www.gabibrawl.dev/tool-pages/text-encryption/","description":"Encrypt and decrypt text locally with a passphrase using AES-256-GCM, or work with legacy CryptoJS ciphertext using Triple DES, Rabbit, or RC4.","applicationCategory":"SecurityApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["AES-256-GCM with PBKDF2 key derivation","Triple DES, Rabbit, and RC4 compatibility","Copy ciphertext or plaintext directly from the browser"],"keywords":"text encryption, AES-256-GCM, encrypt text, decrypt text, passphrase, CryptoJS","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Text Encryption","item":"https://www.gabibrawl.dev/tool-pages/text-encryption/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What format does the AES-256-GCM option use?","acceptedAnswer":{"@type":"Answer","text":"It uses the aes256gcm-v1 format, which carries the salt and nonce alongside the authenticated ciphertext."}},{"@type":"Question","name":"What format do the legacy ciphers use?","acceptedAnswer":{"@type":"Answer","text":"Triple DES, Rabbit, and RC4 use the CryptoJS salted passphrase format."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/text-io.js" defer></script>
+  <script src="../../tools/encryption/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Security</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Text Encryption</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=encryption">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Security · Local</span>
+        <h1>Text Encryption</h1>
+        <p class="static-tool-lead">Encrypt or decrypt text using a passphrase. AES-256-GCM is selected by default.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Text Encryption">
+      <div data-static-tool-root data-tool-id="encryption">
+        <div class="static-tool-fallback">
+          <p>Encrypt and decrypt text locally with a passphrase using AES-256-GCM, or work with legacy CryptoJS ciphertext using Triple DES, Rabbit, or RC4.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=encryption">Open Text Encryption</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Text Encryption documentation">
+      <article class="static-info-card">
+        <h2>About Text Encryption</h2>
+        <p>Encrypt text with AES-256-GCM and use the same passphrase to decrypt the result.</p><p>Triple DES, Rabbit, and RC4 are available for legacy CryptoJS ciphertext.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>AES-256-GCM with PBKDF2 key derivation</li><li>Triple DES, Rabbit, and RC4 compatibility</li><li>Copy ciphertext or plaintext directly from the browser</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Choose a cipher and switch direction if you want to decrypt.</li><li>Enter the text and a passphrase, then press Encrypt or Decrypt.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>Plaintext, ciphertext, and passphrases stay on your device. Share links include the cipher and direction only.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>What format does the AES-256-GCM option use?</dt>
+            <dd>It uses the aes256gcm-v1 format, which carries the salt and nonce alongside the authenticated ciphertext.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>What format do the legacy ciphers use?</dt>
+            <dd>Triple DES, Rabbit, and RC4 use the CryptoJS salted passphrase format.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../base64-encoder-decoder/">
+            <strong>Text Converter</strong>
+            <span>Encode, decode, or transform text and see the result as you type.</span>
+          </a>
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+          <a class="static-related-link" href="../password-generator/">
+            <strong>Password &amp; Passphrase Generator</strong>
+            <span>Create cryptographically random passwords or multi-word Diceware passphrases locally on your device with transparent bit-entropy estimates.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 18 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=encryption">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

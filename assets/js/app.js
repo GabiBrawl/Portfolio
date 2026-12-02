@@ -24,11 +24,13 @@ let unmountView = null;
     resistor: 'resistor-color-code-calculator',
     'pcb-trace': 'pcb-trace-width-calculator',
     'cron-chmod': 'cron-chmod-calculator',
+    chmod: 'chmod-permissions-calculator',
     palette: 'color-palette-generator',
     'model-viewer': '3d-model-viewer',
     text: 'unicode-text-styles',
     invisible: 'invisible-characters',
     base64: 'base64-encoder-decoder',
+    encryption: 'text-encryption',
     'qr-generator': 'qr-code-generator',
     qr: 'qr-code-scanner',
     'world-clock': 'world-clock'
@@ -283,16 +285,18 @@ let unmountView = null;
       { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
       { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
       { id: 'totp', category: 'Security', code: 'SEC', availability: 'Local', tags: ['TOTP', '2FA', 'Base32', 'Authenticator'] },
-      { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
+      { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
+      { id: 'encryption', category: 'Security', code: 'SEC', availability: 'Local', tags: ['AES-256', 'Triple DES', 'Rabbit', 'RC4', 'Cipher'] },
       { id: 'sweep', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Frequency sweep', 'Waveforms', 'WAV'] },
       { id: 'resistor', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Resistance', 'Ohms', 'Color bands', 'Tolerance'] },
       { id: 'pcb-trace', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['PCB', 'IPC-2221', 'Copper', 'Trace width', 'Current'] },
-      { id: 'cron-chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Cron', 'Schedule', 'Chmod', 'Unix', 'Permissions', 'Octal'] },
+      { id: 'cron-chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Cron', 'Schedule', 'UTC', 'Crontab'] },
+      { id: 'chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Chmod', 'Unix', 'Permissions', 'Octal'] },
       { id: 'palette', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Color palette', 'Hex', 'CSS'] },
       { id: 'model-viewer', category: 'Design', code: 'DSN', availability: 'Local', tags: ['3D', 'STL', 'OBJ', 'PLY', 'GLB', 'glTF'] },
       { id: 'text', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Unicode', 'Typography', 'Fonts'] },
       { id: 'invisible', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Blank text', 'Unicode', 'Zero-width space'] },
-      { id: 'base64', category: 'Codes', code: 'COD', availability: 'Local', tags: ['Base64', 'Base64URL', 'UTF-8', 'Encoding', 'Decoding'] },
+      { id: 'base64', category: 'Codes', code: 'COD', availability: 'Local', tags: ['Base64', 'Base64URL', 'Hex', 'Binary', 'Morse', 'Reverse', 'ROT13', 'Atbash', 'Caesar'] },
       { id: 'qr-generator', category: 'Codes', code: 'COD', availability: 'Local', tags: ['QR code', 'Wi-Fi', 'PNG', 'SVG'] },
       { id: 'qr', category: 'Codes', code: 'COD', availability: 'Camera', tags: ['QR code', 'QR decoder', 'Webcam'] },
       { id: 'world-clock', category: 'Time', code: 'TIM', availability: 'Online', tags: ['Time zones', 'UTC', 'IANA'] }
@@ -384,10 +388,14 @@ let unmountView = null;
 
   function renderToolView(container, toolId) {
     // Preserve the original sample URL after replacing it with the subnet tool.
-    const canonicalId = toolId === 'sample_tool' ? 'subnet' : toolId === 'gothic' ? 'text' : toolId;
+    const savedChmodTab = toolId === 'cron-chmod' && window.readToolState().get('tab') === 'chmod';
+    const canonicalId = savedChmodTab ? 'chmod' : toolId === 'sample_tool' ? 'subnet' : toolId === 'gothic' ? 'text' : toolId;
     const tool = window.portfolioTools.get(canonicalId);
     const title = tool ? tool.title : 'Tool not found';
     const toolSlug = TOOL_PAGE_SLUGS[canonicalId];
+    const relatedGroup = [['base64', 'hash', 'encryption'], ['cron-chmod', 'chmod']]
+      .find(group => group.includes(canonicalId));
+    const related = (relatedGroup ?? []).filter(id => id !== canonicalId && window.portfolioTools.has(id));
     if (tool && toolSlug) {
       const toolUrl = `${SITE_ORIGIN}/tool-pages/${toolSlug}/`;
       applyPageMetadata({
@@ -416,6 +424,10 @@ let unmountView = null;
           <label class="tool-label tool-share-fallback" hidden>Shareable link<textarea class="tool-control" readonly rows="2"></textarea></label>
           ${tool ? tool.render() : '<section class="tool-workspace"><p>This tool is unavailable.</p></section>'}
         </div>
+        ${related.length ? `
+          <nav class="tool-related-links" aria-label="Related tools">
+            ${related.map(id => `<a href="tool-pages/${TOOL_PAGE_SLUGS[id]}/" data-tools-navigation="?tools=${id}">${window.portfolioTools.get(id).title}</a>`).join('')}
+          </nav>` : ''}
         ${backLinkHTML('Back to Tools', '?tools', 'data-tools-navigation')}
       </div>
     `;

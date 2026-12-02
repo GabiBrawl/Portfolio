@@ -594,6 +594,14 @@ html:has(.world-clock-fullscreen[open]) { overflow: hidden; }
 .base64-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .base64-feedback { margin: 8px 0 0; min-height: 0; }
 .base64-feedback:empty { margin: 0; }
+.data-direction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.data-flow { font: 1.05rem "Special Gothic Condensed One", sans-serif; }
+.data-select { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.data-select select { width: auto; max-width: 100%; }
+.data-parameter { max-width: 22rem; margin-top: 12px; }
+.data-parameter input { border-width: 1px; border-color: var(--workspace-line); }
+.tool-related-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.tool-related-links a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 .resistor-page { --resistor-line: color-mix(in srgb, var(--primary) 24%, transparent); max-width: 860px; gap: 16px; }
 .resistor-page .tool-page-header {

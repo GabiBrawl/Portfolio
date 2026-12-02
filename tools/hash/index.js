@@ -221,6 +221,7 @@
         }
       });
       updateText();
+      return () => { generation += 1; };
     }
   });
 })();
