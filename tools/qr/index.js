@@ -278,7 +278,8 @@
               output.textContent = new URLSearchParams(invite.hash.slice(1)).get('protected') === '1'
                 ? 'You’ll need the room password to join.'
                 : 'Open File Share to join this room.';
-              showFileShareLink(invite, 'Join file-share room');
+              const broadcast = new URLSearchParams(invite.hash.slice(1)).get('broadcast') === '1';
+              showFileShareLink(invite, broadcast ? 'Join broadcast room' : 'Join file-share room');
             }
             openLink.hidden = false;
           } else {
@@ -311,7 +312,11 @@
         const room = query.get('room');
         if (!/^[a-f0-9]{32}$/.test(room || '')) return null;
         const invite = new URL('?tools=peer-share', portfolioRoot);
-        invite.hash = new URLSearchParams({ room, ...(query.get('protected') === '1' && { protected: '1' }) });
+        invite.hash = new URLSearchParams({
+          room,
+          ...(query.get('protected') === '1' && { protected: '1' }),
+          ...(query.get('broadcast') === '1' && { broadcast: '1' })
+        });
         return invite;
       }
 

@@ -391,7 +391,7 @@ export const TOOL_SEO_CATALOG = [
     seoTitle: "Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi's Tools",
     metaDescription: 'Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.',
     keywords: 'WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share',
-    lead: 'Pair two browsers and send a file over an encrypted WebRTC connection.',
+    lead: 'Pair two browsers to send files and messages, or create a Broadcast room for group messages.',
     overview: [
       'Quick rooms use public Nostr relays for discovery. Manual pairing exchanges an offer and answer as text or QR, with optional STUN for devices on different networks.',
       'The receiver approves each file. Supported browsers can write incoming data straight to disk.'
@@ -399,6 +399,7 @@ export const TOOL_SEO_CATALOG = [
     features: [
       'Quick room invite links and QR codes with an optional password',
       'Manual offer and answer codes with QR images',
+      'One-to-one messages and Broadcast rooms for up to eight devices',
       'Direct file transfer with progress, receiver approval, and cancellation'
     ],
     howTo: [
@@ -419,7 +420,7 @@ export const TOOL_SEO_CATALOG = [
       },
       {
         question: 'How are large files saved?',
-        answer: 'Browsers with a save picker can write directly to disk. Browsers without one can receive files up to 256 MiB in memory and download them afterward.'
+        answer: 'File Share can write to a chosen folder or stage the file in disk-backed browser storage for download. Available disk space and browser storage quota determine how large a file can be. When neither option works, an in-memory fallback supports up to 256 MiB.'
       }
     ],
     scripts: ['tools/qr/qrcodegen.js', 'tools/qr/jsQR.js', 'tools/peer-share/index.js'],

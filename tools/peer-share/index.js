@@ -4,11 +4,21 @@
   const scriptUrl = document.currentScript.src;
   const connectionUrl = new URL('./connection.mjs', scriptUrl).href;
   const transferUrl = new URL('./transfer.mjs', scriptUrl).href;
+  const storageUrl = new URL('./storage.mjs', scriptUrl).href;
   const inviteUrl = new URL('../../?tools=peer-share', scriptUrl).href;
   const scannerUrl = new URL('../../?tools=qr', scriptUrl).href;
   const roomPattern = /^[a-f0-9]{32}$/;
   const manualOffer = /^pf1-o[gr]\.[\w-]{1,88000}$/;
   const manualAnswer = /^pf1-a[gr]\.[\w-]{1,88000}$/;
+  const deviceLabels = { phone: 'phone', tablet: 'tablet', computer: 'computer', unknown: 'device' };
+
+  function localDeviceType() {
+    const { userAgent, userAgentData, platform, maxTouchPoints } = window.navigator;
+    if (/iPad|Tablet/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)) return 'tablet';
+    if (userAgentData?.mobile || /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(userAgent)) return 'phone';
+    if (/Android/i.test(userAgent)) return 'tablet';
+    return userAgent ? 'computer' : 'unknown';
+  }
   const formatBytes = bytes => {
     const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
     const unit = Math.min(units.length - 1, bytes ? Math.max(0, Math.floor(Math.log(bytes) / Math.log(1024))) : 0);
@@ -22,6 +32,7 @@
           <div class="tool-button-group" data-peer-modes role="group" aria-label="Pairing method">
             <button type="button" class="tool-button" data-peer-mode="relay">Quick room</button>
             <button type="button" class="tool-button" data-peer-mode="manual">Manual pairing</button>
+            <button type="button" class="tool-button" data-peer-mode="broadcast">Broadcast room</button>
           </div>
           <button type="button" class="tool-text-button" data-peer-back hidden>Back</button>
           <button type="button" class="tool-button" data-peer-disconnect hidden>Disconnect</button>
@@ -55,7 +66,7 @@
               </div>
             </form>
             <div class="peer-step" data-peer-invite-step hidden>
-              <h2 class="tool-pane-title">Invite the other device</h2>
+              <h2 class="tool-pane-title" data-peer-invite-title>Invite the other device</h2>
               <p class="tool-workspace-note">Share the invite link or have the other device scan its QR code.</p>
               <div class="peer-actions">
                 <button type="button" class="tool-button tool-button-primary" data-peer-copy-invite>Copy invite</button>
@@ -124,12 +135,22 @@
             </div>
             <button type="button" class="tool-button" data-peer-download hidden>Download received file</button>
           </section>
+          <section class="tool-pane peer-chat" data-peer-chat-step hidden>
+            <h2 class="tool-pane-title" data-peer-chat-title>Messages</h2>
+            <ol class="peer-chat-log" data-peer-chat-log role="log" aria-label="Messages" tabindex="0"></ol>
+            <form class="peer-chat-form" data-peer-chat-form>
+              <label class="sr-only" for="peer-chat-input">Message</label>
+              <input class="tool-control" id="peer-chat-input" data-peer-chat-input maxlength="1000" placeholder="Type a message">
+              <button type="submit" class="tool-button tool-button-primary" data-peer-chat-send disabled>Send</button>
+            </form>
+            <p class="tool-status peer-status" data-peer-chat-status role="status"></p>
+          </section>
           </div>
           <aside class="peer-diagram" aria-label="Connection status">
-            <div class="peer-device-map" aria-hidden="true">
-              <span class="peer-device"><i></i>This device</span>
+            <div class="peer-device-map">
+              <span class="peer-device" data-peer-local-device><i></i><span>This device</span></span>
               <span class="peer-device-line"></span>
-              <span class="peer-device"><i></i>Other device</span>
+              <span class="peer-device" data-peer-remote-device><i></i><span>Other device</span></span>
             </div>
             <p class="peer-connection-label" data-peer-stage-label>Ready to pair</p>
           </aside>
@@ -161,15 +182,25 @@
     const params = window.readToolState();
     const roomInput = get('room');
     const file = get('file');
+    const chatInput = get('chat-input');
+    const chatLog = get('chat-log');
+    const chatStatus = get('chat-status');
     const events = new AbortController();
     const options = { signal: events.signal };
+    const deviceType = localDeviceType();
+    const localDevice = get('local-device');
+    const remoteDevice = get('remote-device');
     let connection;
     let transfer;
     let transferApi;
+    let openReceiveStorage;
     let incoming;
     let downloaded;
     let session = 0;
     let connected = false;
+    let chatReady = false;
+    let sendingChat = false;
+    let members = 0;
     let pairing = false;
     let pending = false;
     let manualStage = '';
@@ -177,27 +208,56 @@
     let answerChannel;
     const sharedOffer = params.get('offer') ?? '';
     const prefilledOffer = manualOffer.test(sharedOffer) ? sharedOffer : '';
-    let mode = prefilledOffer ? 'manual' : 'relay';
+    let mode = prefilledOffer ? 'manual' : params.get('broadcast') === '1' ? 'broadcast' : 'relay';
     const prefilledRoom = roomPattern.test(params.get('room') || '') ? params.get('room') : '';
     let intent = prefilledRoom || prefilledOffer ? 'join' : '';
     roomInput.value = prefilledRoom;
     code.value = prefilledOffer;
 
+    function showDevice(element, side, type) {
+      element.dataset.device = type;
+      element.querySelector('span').textContent = `${side} ${deviceLabels[type]}`;
+    }
+
+    showDevice(localDevice, 'This', deviceType);
+    showDevice(remoteDevice, 'Other', 'unknown');
+
+    function updateChatButton() {
+      get('chat-send').disabled = !chatReady || sendingChat || !chatInput.value.trim();
+    }
+
+    function appendMessage(from, text) {
+      if (!text.trim()) return;
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const message = document.createElement('p');
+      name.textContent = from;
+      message.textContent = text;
+      item.append(name, message);
+      if (from === 'You') item.classList.add('is-own');
+      chatLog.append(item);
+      if (chatLog.childElementCount > 100) chatLog.firstElementChild.remove();
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
     function drawState() {
-      const relay = mode === 'relay';
+      const broadcast = mode === 'broadcast';
+      const relay = mode !== 'manual';
       const creating = intent === 'create';
       const enterCode = (!pairing && intent === 'join') || (manualStage === 'offer' && enteringAnswer);
       const showInvite = relay && creating && pairing && Boolean(invite.value);
       root.dataset.peerPhase = connected ? 'connected' : pairing ? 'pairing' : 'idle';
-      get('stage-label').textContent = connected ? 'Connected' : pairing ? 'Waiting for peer' : 'Ready to pair';
-      get('method-note').textContent = relay ? 'Share a room link or scan an invite QR to connect.'
-        : 'Exchange an offer and answer to connect without a relay.';
+      get('stage-label').textContent = connected ? 'Connected' : pairing ? 'Waiting for peers' : 'Ready to pair';
+      get('method-note').textContent = broadcast ? 'Invite up to seven other devices and send a message to everyone connected.'
+        : relay ? 'Share a room link or scan an invite QR to connect.'
+          : 'Exchange an offer and answer to connect without a relay.';
       root.querySelectorAll('[data-peer-mode]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.peerMode === mode));
       });
       get('modes').hidden = Boolean(intent);
       get('back').hidden = !intent || pairing;
-      get('setup').hidden = connected || (relay && pairing && !showInvite) || manualStage === 'finished';
+      get('setup').hidden = (connected && !(broadcast && showInvite)) ||
+        (relay && pairing && !showInvite) || manualStage === 'finished';
       get('choose').hidden = Boolean(intent);
       get('choose-create').textContent = relay ? 'Create room' : 'Create offer';
       get('choose-join').textContent = relay ? 'Join room' : 'Join with an offer';
@@ -208,6 +268,7 @@
       get('scan-invite').hidden = creating;
       get('password-hint').textContent = creating ? 'If you set a password, share it separately.' : 'Enter a password if the sender set one.';
       get('invite-step').hidden = !showInvite;
+      get('invite-title').textContent = broadcast ? 'Invite devices to this room' : 'Invite the other device';
       get('manual').hidden = relay || !intent;
       get('disconnect').hidden = !pairing;
       get('disconnect').textContent = relay ? 'Leave room' : connected ? 'Disconnect' : 'Cancel pairing';
@@ -229,10 +290,22 @@
         : manualStage === 'offer' ? 'Share the offer'
         : creating ? 'Create a pairing offer' : 'Join with a pairing offer';
       code.disabled = pending;
-      get('transfer-step').hidden = !connected && !downloaded && !transferStatus.textContent;
+      get('transfer-step').hidden = broadcast || (!connected && !downloaded && !transferStatus.textContent);
       get('send-fields').hidden = !connected || Boolean(transfer?.busy);
       get('send').disabled = !file.files.length;
       get('cancel').hidden = !transfer?.canCancel;
+      get('chat-step').hidden = !connected && !chatLog.childElementCount;
+      get('chat-title').textContent = broadcast ? 'Room messages' : 'Messages';
+      chatInput.placeholder = !chatReady ? 'Waiting for chat to connect…'
+        : broadcast ? 'Message everyone in the room' : 'Type a message';
+      chatInput.disabled = !chatReady;
+      if (broadcast) {
+        remoteDevice.dataset.device = 'unknown';
+        remoteDevice.querySelector('span').textContent = members ? `${members} connected` : 'Room devices';
+      } else if (remoteDevice.dataset.device === 'unknown') {
+        showDevice(remoteDevice, 'Other', 'unknown');
+      }
+      updateChatButton();
     }
 
     function showQr(button, image, show) {
@@ -253,6 +326,13 @@
       pairing = false;
       pending = false;
       connected = false;
+      chatReady = false;
+      sendingChat = false;
+      members = 0;
+      chatInput.value = '';
+      chatLog.replaceChildren();
+      chatStatus.textContent = '';
+      showDevice(remoteDevice, 'Other', 'unknown');
       manualStage = '';
       enteringAnswer = false;
       if (!keepIntent) {
@@ -275,13 +355,41 @@
     }
 
     async function libraries() {
-      const [transport, receiver] = await Promise.all([import(connectionUrl), import(transferUrl)]);
+      const [transport, receiver, storage] = await Promise.all([import(connectionUrl), import(transferUrl), import(storageUrl)]);
       transferApi = receiver;
+      openReceiveStorage = storage.openReceiveStorage;
       return transport;
+    }
+
+    function discardPreviousDownload() {
+      if (!downloaded) return;
+      if (downloaded.started) downloaded.storage?.release?.();
+      else void downloaded.storage?.discard?.();
     }
 
     function callbacks(ticket) {
       return {
+        deviceType,
+        device(type) {
+          if (session === ticket) showDevice(remoteDevice, 'Other', type);
+        },
+        chatReady(ready = true) {
+          if (session !== ticket) return;
+          chatReady = ready;
+          drawState();
+        },
+        chat(text, from = 'Other device') {
+          if (session === ticket) appendMessage(from, text);
+        },
+        members(count) {
+          if (session !== ticket) return;
+          members = count;
+          connected = count > 0;
+          chatReady = connected;
+          status.textContent = connected ? `${count} other ${count === 1 ? 'device' : 'devices'} connected.`
+            : 'Waiting for devices to join.';
+          drawState();
+        },
         open() {
           if (session !== ticket) return;
           connected = true;
@@ -297,12 +405,10 @@
               incoming = { name, size };
               progress.hidden = true;
               get('incoming-name').textContent = `${name} · ${formatBytes(size)}`;
-              get('accept').disabled = !savePicker && size > transferApi.memoryLimit;
+              get('accept').disabled = false;
               get('accept').textContent = savePicker ? 'Choose save location' : 'Accept file';
               get('incoming').hidden = false;
-              transferStatus.textContent = get('accept').disabled
-                ? 'This browser can receive up to 256 MiB in memory. Open the link in a browser with a save picker for larger files.'
-                : '';
+              transferStatus.textContent = '';
               drawState();
             },
             progress(bytes, total) {
@@ -310,11 +416,12 @@
               progress.value = total ? bytes / total : 1;
               transferStatus.textContent = `${formatBytes(bytes)} of ${formatBytes(total)}`;
             },
-            done(message, blob, name) {
+            done(message, blob, name, storage) {
               progress.hidden = true;
               transferStatus.textContent = message;
               if (blob) {
-                downloaded = { blob, name };
+                discardPreviousDownload();
+                downloaded = { blob, name, storage, started: false };
                 get('download').hidden = false;
               }
               drawState();
@@ -339,6 +446,8 @@
           transfer = undefined;
           incoming = undefined;
           connected = false;
+          chatReady = false;
+          showDevice(remoteDevice, 'Other', 'unknown');
           get('incoming').hidden = true;
           get('reject').disabled = false;
           status.textContent = 'Connection lost. This room is still open for the other device to rejoin.';
@@ -354,7 +463,9 @@
       try {
         const query = new URLSearchParams(new URL(value).hash.slice(1));
         const room = query.get('room');
-        if (roomPattern.test(room || '')) return { room, protectedRoom: query.get('protected') === '1' };
+        if (roomPattern.test(room || '')) return {
+          room, protectedRoom: query.get('protected') === '1', broadcast: query.get('broadcast') === '1'
+        };
       } catch {}
       throw new Error('Paste a valid invite link or room ID.');
     }
@@ -368,6 +479,7 @@
         } else {
           const parsed = parseRoom();
           room = parsed.room;
+          if (parsed.broadcast !== undefined) mode = parsed.broadcast ? 'broadcast' : 'relay';
           if (parsed.protectedRoom && !password.value) {
             passwordOptions.open = true;
             password.focus();
@@ -385,17 +497,19 @@
       const secret = password.value;
       password.value = '';
       try {
-        const { relayConnection } = await libraries();
+        const { relayConnection, broadcastConnection } = await libraries();
         if (session !== ticket) return;
-        const next = await relayConnection(callbacks(ticket), room, secret);
+        const broadcast = mode === 'broadcast';
+        const connect = broadcast ? broadcastConnection : relayConnection;
+        const next = await connect(callbacks(ticket), room, secret);
         if (session !== ticket) { next.close(); return; }
         connection = next;
         roomInput.value = room;
         const link = new URL(inviteUrl);
-        link.hash = new URLSearchParams({ room, ...(secret && { protected: '1' }) });
+        link.hash = new URLSearchParams({ room, ...(secret && { protected: '1' }), ...(broadcast && { broadcast: '1' }) });
         invite.value = link.href;
         drawState();
-        if (!connected) status.textContent = 'Waiting for the other device to join.';
+        if (!connected) status.textContent = broadcast ? 'Waiting for devices to join.' : 'Waiting for the other device to join.';
       } catch (error) {
         if (session === ticket) reset(error.message, true);
       }
@@ -458,8 +572,8 @@
       intent = next;
       status.textContent = '';
       drawState();
-      if (next === 'join') (mode === 'relay' ? roomInput : code).focus();
-      else get(mode === 'relay' ? 'room-submit' : 'offer').focus();
+      if (next === 'join') (mode === 'manual' ? code : roomInput).focus();
+      else get(mode === 'manual' ? 'offer' : 'room-submit').focus();
     }
 
     get('choose-create').addEventListener('click', () => choose('create'), options);
@@ -580,10 +694,8 @@
       get('reject').disabled = true;
       let writer;
       try {
-        if (savePicker) {
-          const handle = await window.showSaveFilePicker({ suggestedName: item.name });
-          writer = await handle.createWritable();
-        }
+        transferStatus.textContent = 'Preparing to receive…';
+        writer = await openReceiveStorage(item, transferApi.memoryLimit);
         if (current !== transfer || incoming !== item) {
           if (writer) await writer.abort().catch(() => {});
           return;
@@ -592,7 +704,7 @@
         get('incoming').hidden = true;
         await current.accept(writer);
       } catch (error) {
-        if (current === transfer && error.name !== 'AbortError') transferStatus.textContent = error.message;
+        if (current === transfer) transferStatus.textContent = error.name === 'AbortError' ? '' : error.message;
       } finally {
         if (current === transfer) {
           accept.disabled = false;
@@ -608,8 +720,44 @@
       drawState();
     }, options);
     get('cancel').addEventListener('click', () => { void transfer?.cancel(); }, options);
+    chatInput.addEventListener('input', updateChatButton, options);
+    get('chat-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const draft = chatInput.value;
+      const text = draft.trim();
+      if (!text || !chatReady || sendingChat || !connection) return;
+      if (text.length > chatInput.maxLength) {
+        chatStatus.textContent = `Messages can be up to ${chatInput.maxLength} characters.`;
+        return;
+      }
+      const ticket = session;
+      sendingChat = true;
+      updateChatButton();
+      chatStatus.textContent = '';
+      try {
+        const targets = mode === 'broadcast' ? members : 1;
+        const count = await connection.chat(text);
+        if (ticket !== session) return;
+        if (!count) throw new Error('No connected device received the message. Try again.');
+        appendMessage('You', text);
+        if (chatInput.value === draft) chatInput.value = '';
+        if (mode === 'broadcast') chatStatus.textContent = count < targets
+          ? `Sent to ${count} of ${targets} devices.`
+          : `Sent to ${count} ${count === 1 ? 'device' : 'devices'}.`;
+      } catch (error) {
+        if (ticket === session) chatStatus.textContent = error.message;
+      } finally {
+        if (ticket === session) {
+          sendingChat = false;
+          updateChatButton();
+        }
+      }
+    }, options);
     get('download').addEventListener('click', () => {
-      if (downloaded) window.downloadToolBlob(downloaded.blob, downloaded.name);
+      if (downloaded) {
+        window.downloadToolBlob(downloaded.blob, downloaded.name);
+        downloaded.started = true;
+      }
     }, options);
 
     drawState();
@@ -622,7 +770,7 @@
       }
       else void join(false);
     }
-    return () => { events.abort(); reset(); };
+    return () => { events.abort(); discardPreviousDownload(); reset(); };
   }
 
   window.portfolioTools.set('peer-share', {

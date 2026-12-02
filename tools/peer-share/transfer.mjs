@@ -190,17 +190,17 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
         transfer.committing = true;
         update('Finishing the file…');
         arm(transfer);
-        if (transfer.writer) {
-          await transfer.writer.close();
-          transfer.writer = undefined;
-        }
+        const writer = transfer.writer;
+        if (writer) await writer.close();
         if (closed) return;
-        const blob = transfer.chunks ? new Blob(transfer.chunks) : null;
+        const blob = writer?.getFile ? await writer.getFile() : transfer.chunks ? new Blob(transfer.chunks) : null;
+        if (closed) return;
         await control('complete');
         if (closed) return;
+        transfer.writer = undefined;
         release(transfer);
         progress(transfer.size, transfer.size);
-        done(`Received ${transfer.name}.`, blob, transfer.name);
+        done(`Received ${transfer.name}.`, blob, transfer.name, writer);
         return;
       }
       case 'complete': {
@@ -242,7 +242,7 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
         return;
       }
       const transfer = active;
-      if (!writer && transfer.size > memoryLimit) throw new Error('This file needs direct-to-disk saving in a supported browser.');
+      if (!writer && transfer.size > memoryLimit) throw new Error('This file needs disk-backed browser storage.');
       transfer.type = 'receiving';
       transfer.writer = writer;
       transfer.chunks = writer ? null : [];

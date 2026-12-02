@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="../../assets/css/components.css">
   <link rel="stylesheet" href="../../tools/tools.css">
   <link rel="stylesheet" href="../../assets/css/static-pages.css">
-  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Peer-to-Peer File Share","url":"https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/","description":"Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Quick room invite links and QR codes with an optional password","Manual offer and answer codes with QR images","Direct file transfer with progress, receiver approval, and cancellation"],"keywords":"WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Peer-to-Peer File Share","item":"https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Quick room need an account or API key?","acceptedAnswer":{"@type":"Answer","text":"The current public Nostr relays require no account or API key. Availability and rate limits depend on each relay."}},{"@type":"Question","name":"Why can two devices fail to connect?","acceptedAnswer":{"@type":"Answer","text":"Some carrier networks, firewalls, and NAT configurations block direct WebRTC connections. The tool does not include a TURN relay."}},{"@type":"Question","name":"How are large files saved?","acceptedAnswer":{"@type":"Answer","text":"Browsers with a save picker can write directly to disk. Browsers without one can receive files up to 256 MiB in memory and download them afterward."}}]}]</script>
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Peer-to-Peer File Share","url":"https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/","description":"Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Quick room invite links and QR codes with an optional password","Manual offer and answer codes with QR images","One-to-one messages and Broadcast rooms for up to eight devices","Direct file transfer with progress, receiver approval, and cancellation"],"keywords":"WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Peer-to-Peer File Share","item":"https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Quick room need an account or API key?","acceptedAnswer":{"@type":"Answer","text":"The current public Nostr relays require no account or API key. Availability and rate limits depend on each relay."}},{"@type":"Question","name":"Why can two devices fail to connect?","acceptedAnswer":{"@type":"Answer","text":"Some carrier networks, firewalls, and NAT configurations block direct WebRTC connections. The tool does not include a TURN relay."}},{"@type":"Question","name":"How are large files saved?","acceptedAnswer":{"@type":"Answer","text":"File Share can write to a chosen folder or stage the file in disk-backed browser storage for download. Available disk space and browser storage quota determine how large a file can be. When neither option works, an in-memory fallback supports up to 256 MiB."}}]}]</script>
   <script src="../../tools/registry.js" defer></script>
   <script src="../../tools/qr/qrcodegen.js" defer></script>
   <script src="../../tools/qr/jsQR.js" defer></script>
@@ -46,7 +46,7 @@
       <div class="static-tool-heading">
         <span class="static-tool-eyebrow">Networking · Peer-to-peer</span>
         <h1>Peer-to-Peer File Share</h1>
-        <p class="static-tool-lead">Pair two browsers and send a file over an encrypted WebRTC connection.</p>
+        <p class="static-tool-lead">Pair two browsers to send files and messages, or create a Broadcast room for group messages.</p>
       </div>
       <div class="static-tool-share-wrap">
         <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
@@ -71,7 +71,7 @@
       <article class="static-info-card">
         <h2>Key Features</h2>
         <ul class="static-info-list">
-          <li>Quick room invite links and QR codes with an optional password</li><li>Manual offer and answer codes with QR images</li><li>Direct file transfer with progress, receiver approval, and cancellation</li>
+          <li>Quick room invite links and QR codes with an optional password</li><li>Manual offer and answer codes with QR images</li><li>One-to-one messages and Broadcast rooms for up to eight devices</li><li>Direct file transfer with progress, receiver approval, and cancellation</li>
         </ul>
       </article>
       <article class="static-info-card">
@@ -100,7 +100,7 @@
           </div>
           <div class="static-faq-item">
             <dt>How are large files saved?</dt>
-            <dd>Browsers with a save picker can write directly to disk. Browsers without one can receive files up to 256 MiB in memory and download them afterward.</dd>
+            <dd>File Share can write to a chosen folder or stage the file in disk-backed browser storage for download. Available disk space and browser storage quota determine how large a file can be. When neither option works, an in-memory fallback supports up to 256 MiB.</dd>
           </div>
       </dl>
     </section>

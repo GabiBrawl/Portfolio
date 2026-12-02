@@ -354,6 +354,8 @@
 }
 .peer-device {
   display: grid;
+  grid-template-rows: 2.5rem auto;
+  align-items: center;
   justify-items: center;
   gap: 10px;
   min-width: 0;
@@ -371,13 +373,31 @@
 }
 .peer-device i::after {
   position: absolute;
+  content: "";
+}
+.peer-device[data-device="computer"] i::after {
   right: -5px;
   bottom: -5px;
   left: -5px;
   height: 2px;
   background: var(--primary);
-  content: "";
 }
+.peer-device:is([data-device="phone"], [data-device="tablet"]) i {
+  width: 1.4rem;
+  height: 2.4rem;
+  border-radius: 5px;
+}
+.peer-device[data-device="tablet"] i { width: 1.85rem; }
+.peer-device:is([data-device="phone"], [data-device="tablet"]) i::after {
+  bottom: 3px;
+  left: 50%;
+  width: 35%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--primary);
+  transform: translateX(-50%);
+}
+.peer-device[data-device="unknown"] i { width: 1.8rem; aspect-ratio: 1; border-style: dashed; }
 .peer-device-line {
   align-self: start;
   width: 100%;
@@ -427,6 +447,32 @@
 .peer-password p { margin: 6px 0 0; }
 .peer-scan-link { text-decoration: none; }
 .peer-feedback:not(:has(.peer-status:not(:empty))) { display: none; }
+.peer-share [data-peer-modes] { flex-wrap: wrap; }
+.peer-chat { border-top: 1px solid var(--workspace-line); }
+.peer-chat-log {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-height: 15rem;
+  overflow: auto;
+  margin: 0 0 10px;
+  padding: 8px;
+  list-style: none;
+  border: 1px solid var(--workspace-line);
+  background: var(--workspace-surface);
+}
+.peer-chat-log:empty { display: none; }
+.peer-chat-log li {
+  min-width: 0;
+  max-width: 92%;
+  padding: 6px 10px;
+  border: 1px solid var(--workspace-line);
+  background: var(--background);
+}
+.peer-chat-log .is-own { justify-self: end; border-color: color-mix(in srgb, var(--accent) 45%, var(--workspace-line)); }
+.peer-chat-log strong { font: .85rem "Special Gothic Condensed One", sans-serif; }
+.peer-chat-log p { margin: 3px 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.peer-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 @container (max-width: 660px) {
   .peer-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .peer-diagram { border-left: 0; border-top: 1px solid var(--workspace-line); padding-block: 16px; }
