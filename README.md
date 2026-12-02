@@ -16,6 +16,11 @@ A modern, interactive and opinionated portfolio by me, for me, showcasing my pro
 - **Fonts**: Google Fonts (Special Gothic Condensed/Expanded One)
 - **Icons**: Custom SVG cursor hands
 
+## Run locally
+
+Run `python serve.py` from the portfolio directory, then open http://127.0.0.1:8000/.
+Use `python serve.py --port 8080` to choose another port. Press Ctrl+C to stop the server.
+
 ## Deployment
 
 Set **Settings > Pages > Build and deployment > Source** to **GitHub Actions**.

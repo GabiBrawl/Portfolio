@@ -208,7 +208,7 @@ ${scriptTags}
 function renderToolsHub(activeProjects) {
   const url = `${SITE_ORIGIN}/tool-pages/`;
   const title = "Free Online Developer, Security & Electronics Tools | Gabriel Yassin's Portfolio";
-  const description = 'Browse 13 free browser-based utilities: subnet calculator, password & passphrase generator, TOTP 2FA generator, SHA hash generator, QR scanner & generator, Base64, resistor codes, audio frequency sweep, color palettes, Unicode text styles, invisible characters, and world clock.';
+  const description = `Browse ${TOOL_SEO_CATALOG.length} free browser-based utilities, including a 3D model viewer, subnet calculator, password generator, QR tools, color palettes, and world clock.`;
   const categories = [...new Set(TOOL_SEO_CATALOG.map(entry => entry.category))];
 
   const structuredData = [
@@ -311,7 +311,7 @@ function renderToolsHub(activeProjects) {
 
     <header class="static-tool-header">
       <div class="static-tool-heading">
-        <span class="static-tool-eyebrow">13 Browser Utilities · No Sign-up</span>
+        <span class="static-tool-eyebrow">${TOOL_SEO_CATALOG.length} Browser Utilities · No Sign-up</span>
         <h1>Online Developer, Security &amp; Electronics Tools</h1>
         <p class="static-tool-lead">${escapeHtml(description)}</p>
       </div>

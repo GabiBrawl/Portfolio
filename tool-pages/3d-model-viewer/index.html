@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online 3D Model Viewer for STL, OBJ, PLY, GLB &amp; glTF | Gabi&#39;s Tools</title>
+  <meta name="description" content="Open STL, OBJ, PLY, GLB, and glTF files in a browser-based 3D viewer. Inspect models with wireframe, standard camera angles, and dimensions.">
+  <meta name="keywords" content="STL viewer, OBJ viewer, PLY viewer, GLB viewer, glTF viewer, 3D model viewer, 3D print model">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/3d-model-viewer/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Online 3D Model Viewer for STL, OBJ, PLY, GLB &amp; glTF | Gabi&#39;s Tools">
+  <meta property="og:description" content="Open STL, OBJ, PLY, GLB, and glTF files in a browser-based 3D viewer. Inspect models with wireframe, standard camera angles, and dimensions.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/3d-model-viewer/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Online 3D Model Viewer for STL, OBJ, PLY, GLB &amp; glTF | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Open STL, OBJ, PLY, GLB, and glTF files in a browser-based 3D viewer. Inspect models with wireframe, standard camera angles, and dimensions.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../tools/model-viewer/viewer.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"3D Model Viewer","url":"https://www.gabibrawl.dev/tool-pages/3d-model-viewer/","description":"Open STL, OBJ, PLY, GLB, and glTF files in a browser-based 3D viewer. Inspect models with wireframe, standard camera angles, and dimensions.","applicationCategory":"DesignApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Open or drop a local model file","Orbit, pan, and zoom with mouse or touch","Isometric, front, top, and right views, plus wireframe and a reference grid","Local rendering and a model inspector with dimensions"],"keywords":"STL viewer, OBJ viewer, PLY viewer, GLB viewer, glTF viewer, 3D model viewer, 3D print model","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"3D Model Viewer","item":"https://www.gabibrawl.dev/tool-pages/3d-model-viewer/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which files can I open?","acceptedAnswer":{"@type":"Answer","text":"Open ASCII or binary STL, OBJ geometry, ASCII or binary PLY, and self-contained GLB or glTF 2.0 with embedded buffers and supported textures. ZIP archives, OBJ material sidecars, and optional glTF compression decoders are outside the supported formats."}},{"@type":"Question","name":"How do I open a glTF model with a separate BIN file or textures?","acceptedAnswer":{"@type":"Answer","text":"Export it again as a single GLB, or choose embedded buffers and textures when exporting glTF."}},{"@type":"Question","name":"What units does the Model inspector use?","acceptedAnswer":{"@type":"Answer","text":"Dimensions follow the source axes. glTF uses meters. STL, OBJ, and PLY sizes are shown in source units."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/model-viewer/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Design</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">3D Model Viewer</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=model-viewer">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Design · Local</span>
+        <h1>3D Model Viewer</h1>
+        <p class="static-tool-lead">Open a local STL, OBJ, PLY, GLB, or glTF model and inspect it interactively in your browser.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive 3D Model Viewer">
+      <div data-static-tool-root data-tool-id="model-viewer">
+        <div class="static-tool-fallback">
+          <p>Open STL, OBJ, PLY, GLB, and glTF files in a browser-based 3D viewer. Inspect models with wireframe, standard camera angles, and dimensions.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=model-viewer">Open 3D Model Viewer</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="3D Model Viewer documentation">
+      <article class="static-info-card">
+        <h2>About 3D Model Viewer</h2>
+        <p>The 3D Model Viewer opens ASCII and binary STL, OBJ geometry, PLY meshes and point clouds, and self-contained glTF 2.0 models.</p><p>Check the vertex and triangle counts and the size along each axis. A built-in bearing housing lets you try the controls before opening your own file.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Open or drop a local model file</li><li>Orbit, pan, and zoom with mouse or touch</li><li>Isometric, front, top, and right views, plus wireframe and a reference grid</li><li>Local rendering and a model inspector with dimensions</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Choose Open model or drop a file over the viewer.</li><li>Drag to orbit, right-drag to pan, and scroll or pinch to zoom.</li><li>Choose a standard angle, toggle Wireframe, or click Fit model to recenter the view.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>The viewer reads files in your browser. Model data stays on your device.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Which files can I open?</dt>
+            <dd>Open ASCII or binary STL, OBJ geometry, ASCII or binary PLY, and self-contained GLB or glTF 2.0 with embedded buffers and supported textures. ZIP archives, OBJ material sidecars, and optional glTF compression decoders are outside the supported formats.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>How do I open a glTF model with a separate BIN file or textures?</dt>
+            <dd>Export it again as a single GLB, or choose embedded buffers and textures when exporting glTF.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>What units does the Model inspector use?</dt>
+            <dd>Dimensions follow the source axes. glTF uses meters. STL, OBJ, and PLY sizes are shown in source units.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../color-palette-generator/">
+            <strong>Color Palettes</strong>
+            <span>Create harmonious five-color palettes with lockable swatches, live UI previews, keyboard generation, undo history, and Hex/CSS/JSON exports.</span>
+          </a>
+          <a class="static-related-link" href="../unicode-text-styles/">
+            <strong>Text Styles</strong>
+            <span>Transform plain text into 18 copy-and-paste Unicode styles—including Gothic, Script, Double-struck, Monospace, Circled, Wide, and Strikethrough.</span>
+          </a>
+          <a class="static-related-link" href="../resistor-color-code-calculator/">
+            <strong>Resistor Color Codes</strong>
+            <span>Decode 3-, 4-, 5-, and 6-band axial resistor color stripes into ohms, tolerance, and temperature coefficient—or enter a value to find the bands.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 14 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=model-viewer">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

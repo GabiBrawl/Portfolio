@@ -30,6 +30,8 @@ The hash generator lives in `hash/` and opens at `?tools=hash`. It creates SHA-1
 
 The world clock lives in `world-clock/` and opens at `?tools=world-clock`. It shows a large live clock, lets users add and select IANA time zones, and syncs against UTCtime with a device-clock fallback.
 
+The 3D Model Viewer lives in `model-viewer/` and opens at `?tools=model-viewer`. It renders STL, OBJ geometry, PLY meshes and point clouds, and self-contained GLB/glTF with WebGL 2. The viewer lazy-loads the bundled Three.js r187 renderer, OrbitControls, and format loaders. See `model-viewer/THREE-LICENSE.txt` for the upstream license.
+
 The subnet calculator accepts CIDR prefixes and contiguous dotted-decimal masks. Its host-count helper chooses a conventional subnet with reserved network and broadcast addresses; /31 and /32 remain available through direct input.
 
 Static project pages are generated into `project-pages/{slug}/` from `posts/index.json` and `posts/post{id}.json` with `node scripts/generate-project-pages.mjs`. Static tool pages and the tools directory hub are generated into `tool-pages/` from `scripts/tool-seo-catalog.mjs` with `node scripts/generate-tool-pages.mjs`, mounting each tool interactively on its canonical URL without redirecting. Keep `sitemap.xml` in sync with `node scripts/generate-sitemap.mjs`.

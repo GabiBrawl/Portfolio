@@ -9,7 +9,7 @@ const loadedProjects = {};
 window.loadedProjects = loadedProjects;
 let cachedProjects = null;
 let currentGalleryPreviewCount = null;
-let unmountTool = null;
+let unmountView = null;
 
   // Constants
   const SITE_ORIGIN = 'https://www.gabibrawl.dev';
@@ -23,6 +23,7 @@ let unmountTool = null;
     sweep: 'audio-frequency-sweep',
     resistor: 'resistor-color-code-calculator',
     palette: 'color-palette-generator',
+    'model-viewer': '3d-model-viewer',
     text: 'unicode-text-styles',
     invisible: 'invisible-characters',
     base64: 'base64-encoder-decoder',
@@ -224,9 +225,9 @@ let unmountTool = null;
       return;
     }
 
-    if (unmountTool) {
-      const cleanup = unmountTool;
-      unmountTool = null;
+    if (unmountView) {
+      const cleanup = unmountView;
+      unmountView = null;
       cleanup();
     }
 
@@ -255,7 +256,7 @@ let unmountTool = null;
     }
 
     if (view.mode === 'tools') {
-      renderToolsView(container);
+      unmountView = renderToolsView(container);
     } else if (view.mode === 'tool') {
       renderToolView(container, view.id);
     } else if (view.mode === 'gallery') {
@@ -284,6 +285,7 @@ let unmountTool = null;
       { id: 'sweep', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Frequency sweep', 'Waveforms', 'WAV'] },
       { id: 'resistor', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Resistance', 'Ohms', 'Color bands', 'Tolerance'] },
       { id: 'palette', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Color palette', 'Hex', 'CSS'] },
+      { id: 'model-viewer', category: 'Design', code: 'DSN', availability: 'Local', tags: ['3D', 'STL', 'OBJ', 'PLY', 'GLB', 'glTF'] },
       { id: 'text', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Unicode', 'Typography', 'Fonts'] },
       { id: 'invisible', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Blank text', 'Unicode', 'Zero-width space'] },
       { id: 'base64', category: 'Codes', code: 'COD', availability: 'Local', tags: ['Base64', 'Base64URL', 'UTF-8', 'Encoding', 'Decoding'] },
@@ -358,6 +360,22 @@ let unmountTool = null;
       updateCatalog();
     }));
     search.addEventListener('input', updateCatalog);
+
+    function typeToSearch(event) {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.length !== 1 || event.key === ' ') return;
+
+      const focused = document.activeElement;
+      if (focused?.isContentEditable || focused?.matches('input, textarea, select, [role="textbox"], [role="combobox"]')) return;
+
+      event.preventDefault();
+      search.focus();
+      search.value += event.key;
+      updateCatalog();
+    }
+
+    window.addEventListener('keydown', typeToSearch);
+    return () => window.removeEventListener('keydown', typeToSearch);
   }
 
   function renderToolView(container, toolId) {
@@ -400,7 +418,7 @@ let unmountTool = null;
     if (tool) {
       const content = container.querySelector('#dynamic-content');
       const cleanup = tool.mount(content);
-      if (typeof cleanup === 'function') unmountTool = cleanup;
+      if (typeof cleanup === 'function') unmountView = cleanup;
       content.querySelector('[data-share-tool]').addEventListener('click', () => {
         const status = content.querySelector('.tool-share-status');
         const fallback = content.querySelector('.tool-share-fallback');

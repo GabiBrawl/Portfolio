@@ -570,6 +570,50 @@ export const TOOL_SEO_CATALOG = [
     scripts: ['tools/world-clock/index.js'],
     styles: [],
     related: ['totp-code-generator', 'subnet-calculator', 'audio-frequency-sweep']
+  },
+  {
+    id: 'model-viewer',
+    slug: '3d-model-viewer',
+    name: '3D Model Viewer',
+    category: 'Design',
+    availability: 'Local',
+    seoTitle: "Online 3D Model Viewer for STL, OBJ, PLY, GLB & glTF | Gabi's Tools",
+    metaDescription: 'Open STL, OBJ, PLY, GLB, and glTF files in a browser-based 3D viewer. Inspect models with wireframe, standard camera angles, and dimensions.',
+    keywords: 'STL viewer, OBJ viewer, PLY viewer, GLB viewer, glTF viewer, 3D model viewer, 3D print model',
+    lead: 'Open a local STL, OBJ, PLY, GLB, or glTF model and inspect it interactively in your browser.',
+    overview: [
+      'The 3D Model Viewer opens ASCII and binary STL, OBJ geometry, PLY meshes and point clouds, and self-contained glTF 2.0 models.',
+      'Check the vertex and triangle counts and the size along each axis. A built-in bearing housing lets you try the controls before opening your own file.'
+    ],
+    features: [
+      'Open or drop a local model file',
+      'Orbit, pan, and zoom with mouse or touch',
+      'Isometric, front, top, and right views, plus wireframe and a reference grid',
+      'Local rendering and a model inspector with dimensions'
+    ],
+    howTo: [
+      'Choose Open model or drop a file over the viewer.',
+      'Drag to orbit, right-drag to pan, and scroll or pinch to zoom.',
+      'Choose a standard angle, toggle Wireframe, or click Fit model to recenter the view.'
+    ],
+    privacy: 'The viewer reads files in your browser. Model data stays on your device.',
+    faqs: [
+      {
+        question: 'Which files can I open?',
+        answer: 'Open ASCII or binary STL, OBJ geometry, ASCII or binary PLY, and self-contained GLB or glTF 2.0 with embedded buffers and supported textures. ZIP archives, OBJ material sidecars, and optional glTF compression decoders are outside the supported formats.'
+      },
+      {
+        question: 'How do I open a glTF model with a separate BIN file or textures?',
+        answer: 'Export it again as a single GLB, or choose embedded buffers and textures when exporting glTF.'
+      },
+      {
+        question: 'What units does the Model inspector use?',
+        answer: 'Dimensions follow the source axes. glTF uses meters. STL, OBJ, and PLY sizes are shown in source units.'
+      }
+    ],
+    scripts: ['tools/model-viewer/index.js'],
+    styles: ['tools/model-viewer/viewer.css'],
+    related: ['color-palette-generator', 'unicode-text-styles', 'resistor-color-code-calculator']
   }
 ];
 

@@ -22,7 +22,9 @@
 
     const cleanup = tool.mount(root);
     if (typeof cleanup === 'function') {
-      window.addEventListener('pagehide', cleanup, { once: true });
+      window.addEventListener('pagehide', event => {
+        if (!event.persisted) cleanup();
+      });
     }
 
     const shareButton = document.querySelector('[data-share-tool]');

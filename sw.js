@@ -66,6 +66,11 @@ const MANAGED_URLS = [
   '/tools/resistor/calculator.js',
   '/tools/resistor/index.js',
   '/tools/world-clock/index.js',
+  '/tools/model-viewer/index.js',
+  '/tools/model-viewer/viewer.css',
+  '/tools/model-viewer/viewer.mjs',
+  '/tools/model-viewer/models.mjs',
+  '/tools/model-viewer/three.bundle.mjs',
   '/tools/static-tool.js',
   '/project-pages/kibodo-one/',
   '/project-pages/nibunkatsu-one/',
@@ -84,7 +89,8 @@ const MANAGED_URLS = [
   '/tool-pages/base64-encoder-decoder/',
   '/tool-pages/qr-code-generator/',
   '/tool-pages/qr-code-scanner/',
-  '/tool-pages/world-clock/'
+  '/tool-pages/world-clock/',
+  '/tool-pages/3d-model-viewer/'
 ];
 
 // External URLs can't be sha256'd by the hash workflow (no local file to hash),
