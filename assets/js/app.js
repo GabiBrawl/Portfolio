@@ -25,6 +25,7 @@ let unmountView = null;
     'pcb-trace': 'pcb-trace-width-calculator',
     'cron-chmod': 'cron-chmod-calculator',
     chmod: 'chmod-permissions-calculator',
+    'peer-share': 'peer-to-peer-file-share',
     palette: 'color-palette-generator',
     'model-viewer': '3d-model-viewer',
     text: 'unicode-text-styles',
@@ -283,6 +284,7 @@ let unmountView = null;
     });
     const catalog = [
       { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
+      { id: 'peer-share', category: 'Networking', code: 'NET', availability: 'Peer-to-peer', tags: ['WebRTC', 'P2P', 'File sharing', 'LAN', 'QR'] },
       { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
       { id: 'totp', category: 'Security', code: 'SEC', availability: 'Local', tags: ['TOTP', '2FA', 'Base32', 'Authenticator'] },
       { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
@@ -416,7 +418,7 @@ let unmountView = null;
         <header class="tool-page-header">
           <h1>${title}</h1>
           <div class="tool-page-actions">
-            ${tool ? '<button class="tool-button inverted-action-button" data-share-tool>Share tool</button>' : ''}
+            ${tool && tool.share !== false ? '<button class="tool-button inverted-action-button" data-share-tool>Share tool</button>' : ''}
           </div>
         </header>
         <div class="tool-content-panel">
@@ -435,10 +437,11 @@ let unmountView = null;
       const content = container.querySelector('#dynamic-content');
       const cleanup = tool.mount(content);
       if (typeof cleanup === 'function') unmountView = cleanup;
-      content.querySelector('[data-share-tool]').addEventListener('click', () => {
+      const shareButton = content.querySelector('[data-share-tool]');
+      shareButton?.addEventListener('click', () => {
         const status = content.querySelector('.tool-share-status');
         const fallback = content.querySelector('.tool-share-fallback');
-        window.sharePortfolioTool(canonicalId, tool, status, fallback, content.querySelector('[data-share-tool]'));
+        window.sharePortfolioTool(canonicalId, tool, status, fallback, shareButton);
       });
     }
   }

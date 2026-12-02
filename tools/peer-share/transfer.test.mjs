@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createTransfer } from './transfer.mjs';
+import { decodeSignal, encodeSignal } from './connection.mjs';
+
+test('pairing codes preserve the offer or answer and reject the wrong role', async () => {
+  const offer = { type: 'offer', sdp: 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n' };
+  const code = await encodeSignal(offer);
+  assert.deepEqual(await decodeSignal(code, 'offer'), offer);
+  await assert.rejects(decodeSignal(code, 'answer'), /valid answer code/);
+});
+
+test('waits for consent, streams across buffer windows, and confirms receipt', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const incoming = Promise.withResolvers();
+  const sent = Promise.withResolvers();
+  const received = Promise.withResolvers();
+  const bytes = Uint8Array.from({ length: 1_300_000 }, (_, i) => i % 251);
+  const written = [];
+  let closed = false;
+  let sentChunks = 0;
+  const writer = {
+    async write(chunk) { written.push(chunk.slice()); },
+    async close() { closed = true; },
+    async abort() {}
+  };
+  const base = { update() {}, progress() {}, offer() {} };
+  const left = createTransfer({
+    ...base,
+    async send(data) {
+      if (typeof data !== 'string') sentChunks += 1;
+      right.receive(data);
+    },
+    done: sent.resolve,
+    failed: sent.reject
+  });
+  const right = createTransfer({
+    ...base,
+    async send(data) { left.receive(data); },
+    offer: (name, size) => incoming.resolve({ name, size }),
+    done: (message, blob) => received.resolve({ message, blob }),
+    failed: received.reject
+  });
+  t.after(() => { left.close(); right.close(); });
+
+  await left.offer(new File([bytes], 'transfer.bin'));
+  assert.deepEqual(await incoming.promise, { name: 'transfer.bin', size: bytes.length });
+  t.mock.timers.tick(2 * 60 * 1000);
+  assert.equal(left.busy, true);
+  assert.equal(sentChunks, 0);
+  await right.accept(writer);
+  assert.deepEqual(await received.promise, { message: 'Received transfer.bin.', blob: null });
+  assert.equal(await sent.promise, 'Sent transfer.bin.');
+  assert.equal(closed, true);
+  assert.ok(sentChunks > 32);
+  assert.deepEqual(new Uint8Array(await new Blob(written).arrayBuffer()), bytes);
+});
+
+for (const cancelFrom of ['sender', 'receiver']) {
+  test(`${cancelFrom} can cancel an active transfer and send another file on the same connection`, async t => {
+    let offer = Promise.withResolvers();
+    let sent = Promise.withResolvers();
+    let received = Promise.withResolvers();
+    let cancelOnce = true;
+    let writerAborted = false;
+    const writer = {
+      async write() {},
+      async close() { assert.fail('A cancelled file should not be committed.'); },
+      async abort() { writerAborted = true; }
+    };
+    const left = createTransfer({
+      send: async data => right.receive(data),
+      update() {},
+      offer() {},
+      progress() {
+        if (cancelOnce && cancelFrom === 'sender') {
+          cancelOnce = false;
+          void left.cancel();
+        }
+      },
+      done: message => sent.resolve(message),
+      failed: error => sent.reject(error)
+    });
+    const right = createTransfer({
+      send: async data => left.receive(data),
+      update() {},
+      offer: name => offer.resolve(name),
+      progress() {
+        if (cancelOnce && cancelFrom === 'receiver') {
+          cancelOnce = false;
+          void right.cancel();
+        }
+      },
+      done: (message, blob) => received.resolve({ message, blob }),
+      failed: error => received.reject(error)
+    });
+    t.after(() => { left.close(); right.close(); });
+
+    await left.offer(new File([new Uint8Array(2_000_000)], 'cancel.bin'));
+    assert.equal(await offer.promise, 'cancel.bin');
+    await right.accept(writer);
+    assert.match(await sent.promise, /cancelled/);
+    assert.match((await received.promise).message, /cancelled/);
+    assert.equal(writerAborted, true);
+    assert.equal(left.busy || right.busy, false);
+
+    offer = Promise.withResolvers();
+    sent = Promise.withResolvers();
+    received = Promise.withResolvers();
+    await left.offer(new File(['retry'], 'retry.txt'));
+    assert.equal(await offer.promise, 'retry.txt');
+    await right.accept();
+    assert.equal(await sent.promise, 'Sent retry.txt.');
+    assert.equal(await (await received.promise).blob.text(), 'retry');
+  });
+}

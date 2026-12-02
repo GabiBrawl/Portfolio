@@ -383,6 +383,50 @@ export const TOOL_SEO_CATALOG = [
     related: ['cron-chmod-calculator', 'hash-generator', 'world-clock']
   },
   {
+    id: 'peer-share',
+    slug: 'peer-to-peer-file-share',
+    name: 'Peer-to-Peer File Share',
+    category: 'Networking',
+    availability: 'Peer-to-peer',
+    seoTitle: "Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi's Tools",
+    metaDescription: 'Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.',
+    keywords: 'WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share',
+    lead: 'Pair two browsers and send a file over an encrypted WebRTC connection.',
+    overview: [
+      'Quick rooms use public Nostr relays for discovery. Manual pairing exchanges an offer and answer as text or QR, with optional STUN for devices on different networks.',
+      'The receiver approves each file. Supported browsers can write incoming data straight to disk.'
+    ],
+    features: [
+      'Quick room invite links and QR codes with an optional password',
+      'Manual offer and answer codes with QR images',
+      'Direct file transfer with progress, receiver approval, and cancellation'
+    ],
+    howTo: [
+      'Create a room and share the invite link or show its QR code. The other device can open the link, scan it with QR Scanner, or paste it into Join room.',
+      'For manual pairing, exchange an offer and answer. QR Scanner can open an offer in File Share and send a scanned answer back to the original tab when opened from Scan answer.',
+      'After connecting, select a file and press Send file.',
+      'On the receiving device, approve the file and choose where to save it.'
+    ],
+    privacy: 'File bytes travel through the WebRTC data channel. Quick rooms contact public relays for signaling and use public STUN. Manual pairing uses STUN only when requested.',
+    faqs: [
+      {
+        question: 'Does Quick room need an account or API key?',
+        answer: 'The current public Nostr relays require no account or API key. Availability and rate limits depend on each relay.'
+      },
+      {
+        question: 'Why can two devices fail to connect?',
+        answer: 'Some carrier networks, firewalls, and NAT configurations block direct WebRTC connections. The tool does not include a TURN relay.'
+      },
+      {
+        question: 'How are large files saved?',
+        answer: 'Browsers with a save picker can write directly to disk. Browsers without one can receive files up to 256 MiB in memory and download them afterward.'
+      }
+    ],
+    scripts: ['tools/qr/qrcodegen.js', 'tools/qr/jsQR.js', 'tools/peer-share/index.js'],
+    styles: [],
+    related: ['qr-code-generator', 'qr-code-scanner', 'hash-generator']
+  },
+  {
     id: 'palette',
     slug: 'color-palette-generator',
     name: 'Color Palettes',

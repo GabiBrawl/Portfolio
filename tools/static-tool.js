@@ -40,7 +40,7 @@
     }
 
     const shareButton = document.querySelector('[data-share-tool]');
-    if (shareButton) {
+    if (shareButton && tool.share !== false) {
       shareButton.hidden = false;
       shareButton.addEventListener('click', () => {
         const status = root.querySelector('.tool-share-status');

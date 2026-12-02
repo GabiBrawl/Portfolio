@@ -34,6 +34,8 @@ The 3D Model Viewer lives in `model-viewer/` and opens at `?tools=model-viewer`.
 
 The subnet calculator accepts CIDR prefixes and contiguous dotted-decimal masks. Its host-count helper chooses a conventional subnet with reserved network and broadcast addresses; /31 and /32 remain available through direct input.
 
+Peer-to-Peer File Share opens at `?tools=peer-share`. Quick rooms use the bundled Trystero Nostr transport for signaling with an optional room password. Manual pairing exchanges compressed offer and answer codes by text or QR image and uses STUN only when requested. A WebRTC data channel carries the file after the receiver accepts. The receiver writes to disk where supported, with a 256 MiB in-memory fallback. See `peer-share/RELAY-LICENSES.txt` for vendored dependencies. Checks: `node --test tools/peer-share/transfer.test.mjs`.
+
 Static project pages are generated into `project-pages/{slug}/` from `posts/index.json` and `posts/post{id}.json` with `node scripts/generate-project-pages.mjs`. Static tool pages and the tools directory hub are generated into `tool-pages/` from `scripts/tool-seo-catalog.mjs` with `node scripts/generate-tool-pages.mjs`, mounting each tool interactively on its canonical URL without redirecting. Keep `sitemap.xml` in sync with `node scripts/generate-sitemap.mjs`.
 
 Design references: [Coolors generator workflow](https://coolors-help.zendesk.com/hc/en-us/articles/360010581980-Generate-a-palette), [Calculator.net subnet inputs](https://www.calculator.net/ip-subnet-calculator.html), [Unicode character mappings](https://www.unicode.org/charts/PDF/U1D400.pdf), and [Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share).

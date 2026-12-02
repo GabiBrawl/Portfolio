@@ -4,6 +4,8 @@
   const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
   const MAX_DIMENSION = 1600;
   const EMPTY_RESULT = 'Scan a QR code to see its contents.';
+  const portfolioRoot = new URL('../../', document.currentScript.src);
+  const manualPairing = /^pf1-([oa])[gr]\.[\w-]{1,88000}$/;
 
   window.portfolioTools.set('qr', {
     title: 'QR Scanner',
@@ -132,6 +134,23 @@
       let activeMode = 'camera';
       let resultValue = '';
       let wifiResult = null;
+      const handoff = window.readToolState().get('handoff') ?? '';
+      let answerBridge;
+      let answerTimer;
+
+      function stopAnswerHandoff() {
+        clearTimeout(answerTimer);
+        answerBridge?.close();
+        answerBridge = undefined;
+      }
+
+      function showFileShareLink(invite, label) {
+        openLink.href = invite.href;
+        openLink.textContent = label;
+        openLink.target = '_self';
+        openLink.dataset.toolsNavigation = invite.search + invite.hash;
+        openLink.hidden = false;
+      }
 
       function parseWifiPayload(value) {
         if (!value.startsWith('WIFI:')) return null;
@@ -180,6 +199,7 @@
       }
 
       function clearResult() {
+        stopAnswerHandoff();
         emptyResult.hidden = false;
         emptyResult.textContent = EMPTY_RESULT;
         result.hidden = true;
@@ -200,6 +220,11 @@
         resultActions.hidden = true;
         openLink.hidden = true;
         openLink.removeAttribute('href');
+        openLink.removeAttribute('data-tools-navigation');
+        openLink.removeAttribute('data-manual-handoff');
+        openLink.target = '_blank';
+        openLink.textContent = 'Open link';
+        copyResult.textContent = 'Copy result';
         domain.hidden = true;
         hostname.textContent = '';
         status.textContent = '';
@@ -220,13 +245,41 @@
           wifiPassword.textContent = '••••••••';
           output.hidden = true;
         } else {
+          const pairing = value.trim().match(manualPairing);
           const url = getWebURL(value);
           output.textContent = value;
-          if (url) {
-            resultTitle.textContent = 'URL';
+          if (pairing?.[1] === 'o') {
+            const invite = new URL('?tools=peer-share', portfolioRoot);
+            invite.hash = new URLSearchParams({ offer: pairing[0] });
+            resultTitle.textContent = 'File Share pairing offer';
+            output.textContent = 'Open File Share to answer this offer.';
+            copyResult.textContent = 'Copy offer';
+            showFileShareLink(invite, 'Open offer in File Share');
+          } else if (pairing) {
+            resultTitle.textContent = 'File Share pairing answer';
+            copyResult.textContent = 'Copy answer';
+            if (/^[a-f0-9]{32}$/.test(handoff) && typeof BroadcastChannel === 'function') {
+              output.textContent = 'Send the answer to the File Share tab that opened this scanner.';
+              openLink.textContent = 'Send answer to File Share';
+              openLink.href = '#';
+              openLink.target = '_self';
+              openLink.dataset.manualHandoff = '';
+              openLink.hidden = false;
+            } else {
+              output.textContent = 'Copy this answer and paste it into the File Share tab that created the offer.';
+            }
+          } else if (url) {
+            const invite = getFileShareInvite(url);
+            resultTitle.textContent = invite ? 'File sharing invite' : 'URL';
             hostname.textContent = url.hostname;
             domain.hidden = false;
-            openLink.href = url.href;
+            openLink.href = (invite ?? url).href;
+            if (invite) {
+              output.textContent = new URLSearchParams(invite.hash.slice(1)).get('protected') === '1'
+                ? 'You’ll need the room password to join.'
+                : 'Open File Share to join this room.';
+              showFileShareLink(invite, 'Join file-share room');
+            }
             openLink.hidden = false;
           } else {
             const isContact = /^(?:BEGIN:VCARD(?:\r?\n|$)|MECARD:|BIZCARD:)/i.test(value.trim());
@@ -250,6 +303,16 @@
         } catch {
           return null;
         }
+      }
+
+      function getFileShareInvite(url) {
+        if (url.origin !== portfolioRoot.origin || url.pathname !== portfolioRoot.pathname || url.searchParams.get('tools') !== 'peer-share') return null;
+        const query = new URLSearchParams(url.hash.slice(1));
+        const room = query.get('room');
+        if (!/^[a-f0-9]{32}$/.test(room || '')) return null;
+        const invite = new URL('?tools=peer-share', portfolioRoot);
+        invite.hash = new URLSearchParams({ room, ...(query.get('protected') === '1' && { protected: '1' }) });
+        return invite;
       }
 
       function decodePixels(source) {
@@ -465,6 +528,27 @@
         window.copyToolText(value, resultStatus, copyFallback);
       }
       copyResult.addEventListener('click', () => copyValue(resultValue));
+      openLink.addEventListener('click', event => {
+        if (!openLink.hasAttribute('data-manual-handoff')) return;
+        event.preventDefault();
+        stopAnswerHandoff();
+        resultStatus.classList.remove('sr-only');
+        const answer = resultValue.trim();
+        const bridge = new BroadcastChannel(`portfolio-peer-answer:${handoff}`);
+        answerBridge = bridge;
+        bridge.addEventListener('message', message => {
+          if (message.data?.received !== true || answerBridge !== bridge) return;
+          stopAnswerHandoff();
+          resultStatus.textContent = 'Answer sent. Return to File Share to check the connection.';
+        });
+        bridge.postMessage({ answer });
+        resultStatus.textContent = 'Sending answer…';
+        answerTimer = setTimeout(() => {
+          if (answerBridge !== bridge) return;
+          stopAnswerHandoff();
+          resultStatus.textContent = 'File Share did not answer. Copy the code and paste it into the original tab.';
+        }, 3500);
+      });
       copySsid.addEventListener('click', () => copyValue(wifiResult.ssid));
       root.querySelector('[data-copy-password]').addEventListener('click', () => copyValue(wifiResult.password));
       wifiToggle.addEventListener('click', () => {
@@ -485,6 +569,7 @@
       if (!window.jsQR) status.textContent = 'The QR decoder did not load. Reload the page and try again.';
 
       return () => {
+        stopAnswerHandoff();
         imageRequestId++;
         stopCamera();
         document.removeEventListener('paste', handlePaste);

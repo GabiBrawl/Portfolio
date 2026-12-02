@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi&#39;s Tools</title>
+  <meta name="description" content="Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.">
+  <meta name="keywords" content="WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi&#39;s Tools">
+  <meta property="og:description" content="Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Peer-to-Peer File Share","url":"https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/","description":"Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Quick room invite links and QR codes with an optional password","Manual offer and answer codes with QR images","Direct file transfer with progress, receiver approval, and cancellation"],"keywords":"WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Peer-to-Peer File Share","item":"https://www.gabibrawl.dev/tool-pages/peer-to-peer-file-share/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Quick room need an account or API key?","acceptedAnswer":{"@type":"Answer","text":"The current public Nostr relays require no account or API key. Availability and rate limits depend on each relay."}},{"@type":"Question","name":"Why can two devices fail to connect?","acceptedAnswer":{"@type":"Answer","text":"Some carrier networks, firewalls, and NAT configurations block direct WebRTC connections. The tool does not include a TURN relay."}},{"@type":"Question","name":"How are large files saved?","acceptedAnswer":{"@type":"Answer","text":"Browsers with a save picker can write directly to disk. Browsers without one can receive files up to 256 MiB in memory and download them afterward."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/qr/qrcodegen.js" defer></script>
+  <script src="../../tools/qr/jsQR.js" defer></script>
+  <script src="../../tools/peer-share/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Networking</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Peer-to-Peer File Share</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=peer-share">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Networking · Peer-to-peer</span>
+        <h1>Peer-to-Peer File Share</h1>
+        <p class="static-tool-lead">Pair two browsers and send a file over an encrypted WebRTC connection.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Peer-to-Peer File Share">
+      <div data-static-tool-root data-tool-id="peer-share">
+        <div class="static-tool-fallback">
+          <p>Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=peer-share">Open Peer-to-Peer File Share</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Peer-to-Peer File Share documentation">
+      <article class="static-info-card">
+        <h2>About Peer-to-Peer File Share</h2>
+        <p>Quick rooms use public Nostr relays for discovery. Manual pairing exchanges an offer and answer as text or QR, with optional STUN for devices on different networks.</p><p>The receiver approves each file. Supported browsers can write incoming data straight to disk.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Quick room invite links and QR codes with an optional password</li><li>Manual offer and answer codes with QR images</li><li>Direct file transfer with progress, receiver approval, and cancellation</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Create a room and share the invite link or show its QR code. The other device can open the link, scan it with QR Scanner, or paste it into Join room.</li><li>For manual pairing, exchange an offer and answer. QR Scanner can open an offer in File Share and send a scanned answer back to the original tab when opened from Scan answer.</li><li>After connecting, select a file and press Send file.</li><li>On the receiving device, approve the file and choose where to save it.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>File bytes travel through the WebRTC data channel. Quick rooms contact public relays for signaling and use public STUN. Manual pairing uses STUN only when requested.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Does Quick room need an account or API key?</dt>
+            <dd>The current public Nostr relays require no account or API key. Availability and rate limits depend on each relay.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Why can two devices fail to connect?</dt>
+            <dd>Some carrier networks, firewalls, and NAT configurations block direct WebRTC connections. The tool does not include a TURN relay.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>How are large files saved?</dt>
+            <dd>Browsers with a save picker can write directly to disk. Browsers without one can receive files up to 256 MiB in memory and download them afterward.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../qr-code-generator/">
+            <strong>QR Generator</strong>
+            <span>Build crisp PNG and SVG QR codes locally for URLs, Wi-Fi networks, vCard contacts, emails, phone numbers, SMS messages, and map coordinates.</span>
+          </a>
+          <a class="static-related-link" href="../qr-code-scanner/">
+            <strong>QR Scanner</strong>
+            <span>Decode QR codes directly in your browser using a live webcam or local image files—with safe URL domain inspection and Wi-Fi credential parsing.</span>
+          </a>
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 19 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=peer-share">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>
