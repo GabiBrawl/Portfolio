@@ -391,24 +391,24 @@ export const TOOL_SEO_CATALOG = [
     seoTitle: "Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi's Tools",
     metaDescription: 'Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.',
     keywords: 'WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share',
-    lead: 'Pair two browsers or a 2–4 device Group room to exchange messages and SHA-256 verified files over WebRTC.',
+    lead: 'Share messages and SHA-256 verified files over WebRTC in a Quick room for 2–25 people or through Manual pairing.',
     overview: [
-      'Quick rooms connect two devices via public Nostr relays, Group rooms support 2 to 4 devices in a WebRTC mesh, and Manual pairing exchanges SDP offers and answers with zero signaling servers.',
+      'Quick rooms use public Nostr relays for signaling. The host sets the room limit between 2 and 25 people, including themselves, and can change it while the room is open. Manual pairing exchanges SDP offers and answers without a signaling server.',
       'Receivers approve each incoming transfer, can resume interrupted transfers from disk, and verify full-file SHA-256 digests and DTLS 4-word SAS codes.'
     ],
     features: [
-      'Quick room invites, Group rooms (2–4 devices), and client-side room locking',
+      'Quick room invites with a host-editable limit of 2–25 people and client-side room locking',
       'Manual offer and answer codes with QR images and no signaling server',
       'Drag-and-drop file queue with speed, ETA, byte-offset resume, and SHA-256 verification',
       'Group chat with timestamps, clipboard text/image paste, and DTLS 4-word SAS verification'
     ],
     howTo: [
-      'Create a Quick room or Group room and share the invite link or QR code, or exchange Manual pairing codes without relays.',
+      'Create a Quick room, choose a room limit, and share the invite link or QR code. For Manual pairing, exchange offer and answer codes.',
       'Compare the 4-word verification code out-of-band to confirm DTLS keys match.',
-      'Drop files, paste images, or choose files (and select one or all recipients in Group rooms).',
+      'Drop files, paste images, or choose files. With multiple peers connected, select one or all recipients.',
       'On the receiving device, review the name and size, accept or resume, and verify the SHA-256 badge before downloading.'
     ],
-    privacy: 'Signaling goes through third-party relays in Quick and Group rooms (or manual codes with none); file data goes directly peer-to-peer, and connected peers can see each other\'s IP addresses.',
+    privacy: 'Quick rooms use third-party relays for signaling. File data goes directly peer-to-peer, and connected peers can see each other\'s IP addresses.',
     faqs: [
       {
         question: 'Does Quick room need an account or API key?',

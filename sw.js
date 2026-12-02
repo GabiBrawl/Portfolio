@@ -77,6 +77,7 @@ const MANAGED_URLS = [
   '/tools/chmod/index.js',
   '/tools/peer-share/index.js',
   '/tools/peer-share/connection.mjs',
+  '/tools/peer-share/room-authority.mjs',
   '/tools/peer-share/transfer.mjs',
   '/tools/peer-share/sha256.mjs',
   '/tools/peer-share/storage.mjs',

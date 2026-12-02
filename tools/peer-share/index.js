@@ -7,10 +7,12 @@
   const storageUrl = new URL('./storage.mjs', scriptUrl).href;
   const inviteUrl = new URL('../../?tools=peer-share', scriptUrl).href;
   const scannerUrl = new URL('../../?tools=qr', scriptUrl).href;
-  const roomPattern = /^(?:g)?[a-f0-9]{32}$/;
+  const roomPattern = /^(?:g?[a-f0-9]{32}|r[0-9A-Za-z]{22})$/;
+  const hostedRoomStorageKey = 'portfolio-peer-share-host';
   const manualOffer = /^pf1-o[gr]\.[\w-]{1,88000}$/;
   const manualAnswer = /^pf1-a[gr]\.[\w-]{1,88000}$/;
   const largeBroadcastThreshold = 10 * 1024 * 1024;
+  const groupMaxUsers = 25;
   const deviceLabels = { phone: 'Phone', tablet: 'Tablet', computer: 'Computer', unknown: 'Other device' };
   const phaseIcons = {
     ready: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
@@ -59,6 +61,20 @@
     return { level: 'strong', label: 'Strength: Strong.' };
   }
 
+  function renderCapacityInput(name, disabled = false) {
+    const id = `peer-${name}`;
+    return `
+      <div class="peer-capacity-field" data-peer-${name}-field ${disabled ? 'hidden' : ''}>
+        <label class="tool-label" for="${id}">Max users (including you)</label>
+        <div class="tool-number-stepper">
+          <button type="button" class="tool-button" data-peer-capacity-step="-1" aria-label="Decrease max users">−</button>
+          <input id="${id}" class="tool-control" type="number" data-peer-${name} min="2" max="${groupMaxUsers}" step="1" value="2" required aria-describedby="${id}-range" ${disabled ? 'disabled' : ''}>
+          <button type="button" class="tool-button" data-peer-capacity-step="1" aria-label="Increase max users">+</button>
+        </div>
+        <small id="${id}-range" class="tool-note">2–${groupMaxUsers} people</small>
+      </div>`;
+  }
+
   function render() {
     return `
       <section class="tool-workspace peer-share" data-peer-phase="ready">
@@ -67,15 +83,15 @@
             <div class="tool-button-group" data-peer-modes role="group" aria-label="Pairing method">
               <button type="button" class="tool-button" data-peer-mode="relay">Quick room</button>
               <button type="button" class="tool-button" data-peer-mode="manual">Manual pairing</button>
-              <button type="button" class="tool-button" data-peer-mode="group">Group room</button>
             </div>
             <button type="button" class="tool-button peer-toolbar-button" data-peer-back hidden>Back</button>
             <button type="button" class="tool-button peer-toolbar-button" data-peer-disconnect hidden>Leave room</button>
+            <button type="button" class="tool-button tool-button-primary peer-toolbar-button" data-peer-claim-host hidden>Claim host</button>
           </div>
           <button type="button" class="tool-button peer-help-button" data-peer-help aria-expanded="false" aria-controls="peer-help-panel" aria-label="How it works" title="How it works">?</button>
         </div>
         <div class="peer-help-panel" id="peer-help-panel" data-peer-help-panel hidden>
-          <p><strong>Quick room (1:1) &amp; Group room (2–4 peers):</strong> WebRTC session offers and answers pass through public Nostr relays so devices can find each other by invite link or QR. Room passwords encrypt the handshake locally and are never added to invite links or stored.</p>
+          <p><strong>Quick room (2–${groupMaxUsers} people):</strong> WebRTC session offers and answers pass through public Nostr relays so devices can find each other by invite link or QR. The host can change the limit and resume the same room after refreshing their tab. If the host disconnects, a participant still in the room can claim host and keep using the same invite. Room passwords encrypt the handshake locally and are never added to invite links or stored.</p>
           <p><strong>Manual pairing:</strong> Exchanges base64 WebRTC SDP descriptors by copy/paste or QR with zero signaling servers. Public STUN is contacted only if checked.</p>
           <p><strong>Direct transfer &amp; verification:</strong> Files stream in 16 KiB chunks over a reliable WebRTC data channel, write to browser OPFS disk storage when supported (or up to 256 MiB in memory), support byte-offset resume on reconnect, and verify a full-file SHA-256 digest on completion. Compare the 4-word verification code out-of-band to confirm DTLS keys match.</p>
         </div>
@@ -98,7 +114,7 @@
                 <p class="peer-joining-meta" data-peer-joining-room></p>
               </div>
               <div class="peer-step" data-peer-choose>
-                <h2 class="peer-stage-title" data-peer-choose-title>Pair two devices</h2>
+                <h2 class="peer-stage-title" data-peer-choose-title>Quick room</h2>
                 <p class="tool-workspace-note" data-peer-method-note></p>
                 <div class="peer-actions">
                   <button type="button" class="tool-button tool-button-primary" data-peer-choose-create>Create room</button>
@@ -111,8 +127,9 @@
                 <label class="tool-label" data-peer-room-field>Invite link or room ID
                   <input class="tool-control" type="text" data-peer-room maxlength="2048" placeholder="Paste an invite link or room ID" spellcheck="false">
                 </label>
+                ${renderCapacityInput('capacity', true)}
                 <details class="tool-details peer-password" data-peer-password-options>
-                  <summary>Room password (optional)</summary>
+                  <summary data-peer-password-label>Room password (optional)</summary>
                   <label class="tool-label">Password
                     <input class="tool-control" type="password" data-peer-password autocomplete="off" maxlength="128">
                   </label>
@@ -129,8 +146,18 @@
                 </div>
               </form>
               <div class="peer-step" data-peer-invite-step hidden>
+                <form class="peer-step" data-peer-capacity-form>
+                  ${renderCapacityInput('live-capacity')}
+                  <div class="peer-actions">
+                    <button type="submit" class="tool-button peer-capacity-submit" data-peer-capacity-submit>
+                      <span>Update room limit</span><span>Updated!</span>
+                    </button>
+                  </div>
+                  <span class="sr-only" data-peer-capacity-confirmation role="status"></span>
+                  <p class="tool-status peer-status" data-peer-capacity-status role="status"></p>
+                </form>
                 <details class="tool-details peer-invite-collapse" data-peer-invite-details open>
-                  <summary data-peer-invite-title>Invite the other device</summary>
+                  <summary data-peer-invite-title>Invite people</summary>
                   <p class="tool-workspace-note" data-peer-invite-note>Share the invite link or scan the QR code to join.</p>
                   <label class="peer-check" data-peer-live-lock-field hidden>
                     <input type="checkbox" data-peer-live-lock>
@@ -257,7 +284,7 @@
           </div>
         </div>
         <div class="peer-footer-bar">
-          <p class="peer-privacy-line">Signaling goes through third-party relays in Quick and Group rooms (or manual codes with none); file data goes directly peer-to-peer, and peers can see each other's IP addresses.</p>
+          <p class="peer-privacy-line">Quick rooms use third-party relays for signaling. File data goes directly peer-to-peer, and peers can see each other's IP addresses.</p>
         </div>
       </section>`;
   }
@@ -294,6 +321,11 @@
     const savePicker = typeof window.showSaveFilePicker === 'function';
     const params = window.readToolState();
     const roomInput = get('room');
+    const capacityInput = get('capacity');
+    const liveCapacity = get('live-capacity');
+    const capacitySubmit = get('capacity-submit');
+    const capacityConfirmation = get('capacity-confirmation');
+    const capacityStatus = get('capacity-status');
     const fileInput = get('file');
     const dropzone = get('dropzone');
     const recipientBar = get('recipient-bar');
@@ -334,6 +366,7 @@
     let openReceiveStorage;
     let activeOffer = null;
     let lastRelaySession = null;
+    let pageUnloading = false;
     let reconnectTimer;
     let hiddenAt = 0;
     let wakeLock;
@@ -345,6 +378,9 @@
     let failedReason = '';
     let lastErrorCode = '';
     let roomLocked = false;
+    let roomOccupancy = 1;
+    let roomMaxUsers = 2;
+    let capacityFeedbackTimer;
     let pairing = false;
     let pending = false;
     let manualStage = '';
@@ -358,13 +394,55 @@
     const prefilledOffer = manualOffer.test(sharedOffer) ? sharedOffer : '';
     const sharedRoom = params.get('room') ?? '';
     const prefilledRoom = roomPattern.test(sharedRoom) ? sharedRoom : '';
-    const prefilledGroup = params.get('group') === '1' || params.get('broadcast') === '1' || prefilledRoom.startsWith('g');
-    let mode = prefilledOffer ? 'manual' : prefilledGroup ? 'group' : 'relay';
-    let intent = prefilledOffer || prefilledRoom ? 'join' : '';
+    let hostToResume = prefilledOffer ? null : readHostedRoom();
+    let roomKind = prefilledRoom ? getRoomKind(prefilledRoom, params) : 'hosted';
+    let mode = prefilledOffer ? 'manual' : 'relay';
+    let intent = hostToResume ? 'create' : prefilledOffer || prefilledRoom ? 'join' : '';
 
     if (prefilledOffer) code.value = prefilledOffer;
     if (prefilledRoom) roomInput.value = prefilledRoom;
     localDevice.querySelector('.peer-device-icon').dataset.device = deviceType;
+
+    function readHostedRoom() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(hostedRoomStorageKey));
+        if (saved?.url !== window.location.href || !/^r[0-9A-Za-z]{22}$/.test(saved.room) ||
+            typeof saved.identityKey !== 'string' || !Number.isInteger(saved.maxUsers) ||
+            saved.maxUsers < 2 || saved.maxUsers > groupMaxUsers) return null;
+        return saved;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveHostedRoom() {
+      const saved = lastRelaySession;
+      if (!saved?.create || pageUnloading) return;
+      const { room, identityKey, maxUsers, lockOnJoin, locked, members, lockedMembers, authority } = saved;
+      try {
+        sessionStorage.setItem(hostedRoomStorageKey, JSON.stringify({
+          url: window.location.href, room, identityKey, maxUsers, lockOnJoin, locked, members, lockedMembers, authority,
+          protectedRoom: Boolean(saved.secret)
+        }));
+      } catch {}
+    }
+
+    function forgetHostedRoom() {
+      hostToResume = null;
+      try {
+        if (readHostedRoom()) sessionStorage.removeItem(hostedRoomStorageKey);
+      } catch {}
+    }
+
+    function supportsMultiplePeers() {
+      return mode === 'relay' && roomKind !== 'legacy-quick';
+    }
+
+    function clearCapacityFeedback() {
+      clearTimeout(capacityFeedbackTimer);
+      capacitySubmit.classList.remove('copied');
+      capacityConfirmation.textContent = '';
+    }
 
     function resetCopyButtons() {
       for (const [button, timer] of copyTimers) {
@@ -489,7 +567,7 @@
         const meta = document.createElement('div');
         meta.className = 'peer-node-meta';
         const title = document.createElement('strong');
-        title.textContent = mode === 'group' ? 'Group peers (up to 3)' : 'Other device';
+        title.textContent = supportsMultiplePeers() ? 'Room participants' : 'Other device';
         const sub = document.createElement('small');
         sub.textContent = phase === 'failed' ? 'Failed' : phase === 'reconnecting' ? 'Reconnecting…' : pairing ? 'Waiting…' : 'Not paired';
         meta.append(title, sub);
@@ -579,7 +657,7 @@
       const previous = recipientSelect.value;
       recipientSelect.replaceChildren();
       const connectedPeers = [...peers.values()].filter(p => p.transfer);
-      if (connectedPeers.length <= 1 || mode !== 'group') {
+      if (connectedPeers.length <= 1) {
         recipientBar.hidden = true;
         broadcastWarn.hidden = true;
         return;
@@ -604,7 +682,7 @@
     }
 
     function updateBroadcastWarning() {
-      const targetAll = mode === 'group' && recipientSelect.value === 'all' && peers.size > 1;
+      const targetAll = recipientSelect.value === 'all' && peers.size > 1;
       if (!targetAll) {
         broadcastWarn.hidden = true;
         broadcastWarn.textContent = '';
@@ -851,64 +929,64 @@
     }
 
     function drawState() {
-      const group = mode === 'group';
-      const relay = mode !== 'manual';
+      const relay = mode === 'relay';
       const creating = intent === 'create';
       const connected = peers.size > 0;
       const enterCode = (!pairing && intent === 'join') || (manualStage === 'offer' && enteringAnswer);
       const showInvite = relay && creating && pairing && Boolean(invite.textContent);
       const showJoining = relay && !creating && pairing && !connected && phase !== 'failed';
-      const methodExplanation = group
-        ? 'Group room: invite 2 to 4 devices into a WebRTC mesh for shared chat and targeted file sending.'
-        : relay
-          ? 'Quick room: connect two devices with an invite link or QR through public Nostr relays.'
-          : 'Manual pairing: exchange connection codes by text or QR with no signaling server.';
+      const methodExplanation = relay
+        ? `Invite 2 to ${groupMaxUsers} people to share files and chat using a link or QR code.`
+        : 'Manual pairing: exchange connection codes by text or QR with no signaling server.';
 
       root.querySelectorAll('[data-peer-mode]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.peerMode === mode));
       });
       get('modes').hidden = Boolean(intent);
       get('back').hidden = !intent || pairing;
-      get('setup').hidden = (connected && !(group && showInvite && peers.size < 3 && !roomLocked)) ||
+      get('setup').hidden = (connected && !showInvite) ||
         (relay && pairing && !showInvite && !showJoining) || manualStage === 'finished';
       get('joining').hidden = !showJoining;
       if (showJoining) {
         get('joining-title').textContent = phase === 'reconnecting'
           ? 'Reconnecting to room…'
-          : (group ? 'Joining group room…' : 'Joining room…');
-        get('joining-note').textContent = 'Waiting for the host device to accept your connection via public Nostr relays.';
+          : 'Joining room…';
+        get('joining-note').textContent = roomKind === 'hosted'
+          ? 'Waiting for the host to open or resume this room.'
+          : 'Waiting for the host device to accept your connection via public Nostr relays.';
         const r = roomInput.value.trim();
         get('joining-room').textContent = r ? `Room ID: ${r.length > 16 ? `${r.slice(0, 8)}…${r.slice(-8)}` : r}` : '';
       }
       get('choose').hidden = Boolean(intent);
-      get('choose-title').textContent = group ? 'Group room (2–4 devices)'
-        : relay ? 'Pair two devices' : 'Manual pairing';
+      get('choose-title').textContent = relay ? 'Quick room' : 'Manual pairing';
       get('method-note').textContent = methodExplanation;
       get('choose-create').textContent = relay ? 'Create room' : 'Create offer';
       get('choose-join').textContent = relay ? 'Join room' : 'Join with an offer';
       get('relay').hidden = !relay || !intent || pairing;
-      get('room-title').textContent = creating
-        ? (group ? 'Create a group room' : 'Create an invite')
-        : (group ? 'Join a group room' : 'Join a room');
-      get('relay-note').textContent = (!creating && passwordOptions.open && !password.value && prefilledRoom && params.get('protected') === '1')
+      get('room-title').textContent = hostToResume ? 'Resume your room' : creating ? 'Create a room' : 'Join a room';
+      get('relay-note').textContent = hostToResume?.protectedRoom
+        ? 'Enter the original room password to reopen this room with the same invite.'
+        : (!creating && passwordOptions.open && !password.value && prefilledRoom && params.get('protected') === '1')
         ? 'Enter the room password, then join.'
         : methodExplanation;
       get('room-field').hidden = creating;
-      get('room-submit').textContent = creating ? 'Create invite' : 'Join room';
+      get('capacity-field').hidden = !creating || Boolean(hostToResume);
+      capacityInput.disabled = !creating || Boolean(hostToResume);
+      get('room-submit').textContent = hostToResume ? 'Resume room' : creating ? 'Create room' : 'Join room';
       get('scan-invite').hidden = creating;
-      get('lock-field').hidden = !creating;
+      get('lock-field').hidden = !creating || Boolean(hostToResume);
+      password.required = Boolean(hostToResume?.protectedRoom);
+      get('password-label').textContent = hostToResume?.protectedRoom ? 'Room password' : 'Room password (optional)';
       get('live-lock-field').hidden = !showInvite || !creating;
       get('lock-banner').hidden = !roomLocked;
       get('password-hint').textContent = creating
         ? 'Encrypts handshake messages locally. Never stored or put in the invite link; share separately.'
         : 'Enter the room password if the creator set one.';
       get('invite-step').hidden = !showInvite;
-      get('invite-title').textContent = group
-        ? (connected ? `Invite more devices (${peers.size + 1}/4 in room)` : 'Invite devices to this group (up to 4)')
-        : 'Invite the other device';
-      get('invite-note').textContent = group
-        ? 'Anyone with this link can join up to 4 devices unless locked or password-protected.'
-        : 'Open the invite link or scan its QR code on the other device.';
+      get('invite-title').textContent = `Invite people (${roomOccupancy}/${roomMaxUsers} in room)`;
+      get('invite-note').textContent = roomOccupancy >= roomMaxUsers
+        ? 'The room is full. Raise the limit to let more people join.'
+        : 'Share the invite link or scan the QR code to join.';
       get('manual').hidden = relay || !intent;
       get('manual-note').textContent = manualFeedback || methodExplanation;
       get('disconnect').hidden = !pairing;
@@ -935,10 +1013,10 @@
       get('transfer-step').hidden = !connected && queueItems.length === 0 && !transferStatus.textContent && !transferError.textContent;
       get('send-fields').hidden = !connected;
       get('chat-step').hidden = !connected && chatMessages.length === 0;
-      get('chat-title').textContent = group ? 'Group messages' : 'Messages';
+      get('chat-title').textContent = 'Messages';
       const chatReady = [...peers.values()].some(p => p.chatReady);
       chatInput.placeholder = !chatReady ? 'Waiting for chat channel…'
-        : group ? 'Message everyone in the group' : 'Type a message';
+        : peers.size > 1 ? 'Message everyone in the room' : 'Type a message';
       chatInput.disabled = !chatReady;
 
       updateStorageWarning();
@@ -990,7 +1068,7 @@
       const connectedPeers = [...peers.values()].filter(p => p.transfer);
       if (!list.length || !connectedPeers.length) return;
       let targets = connectedPeers;
-      if (mode === 'group' && connectedPeers.length > 1 && recipientSelect.value !== 'all') {
+      if (connectedPeers.length > 1 && recipientSelect.value !== 'all') {
         const chosen = peers.get(recipientSelect.value);
         if (chosen?.transfer) targets = [chosen];
       }
@@ -1051,7 +1129,7 @@
     function retryQueueItem(item) {
       if (item.direction !== 'send' || !item.file) return;
       let target = peers.get(item.peerId);
-      if (!target?.transfer && mode !== 'group') {
+      if (!target?.transfer && !supportsMultiplePeers()) {
         target = [...peers.values()].find(p => p.transfer);
       }
       if (!target?.transfer) {
@@ -1197,6 +1275,10 @@
       answerChannel?.close();
       answerChannel = undefined;
       connection = undefined;
+      roomOccupancy = 1;
+      get('claim-host').hidden = true;
+      clearCapacityFeedback();
+      capacityStatus.textContent = '';
 
       if (!preserveRecovery) {
         pausedSendItems = [];
@@ -1226,6 +1308,9 @@
       enteringAnswer = false;
       if (!keepIntent) {
         intent = '';
+        roomKind = 'hosted';
+        capacityInput.value = '2';
+        roomMaxUsers = 2;
         roomInput.value = '';
         code.value = '';
         passwordOptions.open = false;
@@ -1429,7 +1514,7 @@
           });
 
           if (pausedSendItems.length) {
-            const toResume = pausedSendItems.filter(q => q.peerId === peerId || mode !== 'group');
+            const toResume = pausedSendItems.filter(q => q.peerId === peerId || !supportsMultiplePeers());
             pausedSendItems = pausedSendItems.filter(q => !toResume.includes(q));
             for (const q of toResume) {
               q.peerId = peerId;
@@ -1522,10 +1607,43 @@
           syncWakeLock();
           drawState();
         },
+        roomOccupancy(count, members, lockedMembers) {
+          if (session !== ticket) return;
+          roomOccupancy = count;
+          if (lastRelaySession?.create) {
+            Object.assign(lastRelaySession, { members, lockedMembers });
+            saveHostedRoom();
+          }
+          drawState();
+        },
         roomLocked(nextLocked) {
           if (session !== ticket) return;
           roomLocked = Boolean(nextLocked);
           liveLockInput.checked = roomLocked;
+          if (lastRelaySession?.create) lastRelaySession.locked = roomLocked;
+          drawState();
+        },
+        canClaimHost(canClaim) {
+          if (session === ticket) get('claim-host').hidden = !canClaim;
+        },
+        roomAuthority(authority) {
+          if (session === ticket && lastRelaySession) lastRelaySession.authority = authority;
+        },
+        hostRole(hosting, settings) {
+          if (session !== ticket || !lastRelaySession) return;
+          Object.assign(lastRelaySession, settings, { create: hosting });
+          intent = hosting ? 'create' : 'join';
+          roomMaxUsers = settings.maxUsers;
+          liveCapacity.value = String(roomMaxUsers);
+          roomLocked = hosting && settings.locked;
+          liveLockInput.checked = hosting && settings.lockOnJoin;
+          if (hosting) {
+            inviteDetails.open = true;
+            clearAlert();
+            saveHostedRoom();
+          } else {
+            forgetHostedRoom();
+          }
           drawState();
         },
         close(message) {
@@ -1564,7 +1682,9 @@
           if (codeName === 'decrypt-failed') {
             showAlert({
               title: level === 'warning' ? 'Blocked handshake' : 'Wrong room password',
-              detail: message,
+              detail: lastRelaySession?.restored && peers.size === 0
+                ? 'A device could not join. Check that you entered the original room password when resuming.'
+                : message,
               level,
               code: codeName,
               canEdit: peers.size === 0,
@@ -1620,14 +1740,20 @@
       };
     }
 
+    function getRoomKind(room, query) {
+      if (room.startsWith('r')) return 'hosted';
+      return room.startsWith('g') || query.get('group') === '1' || query.get('broadcast') === '1'
+        ? 'legacy-group' : 'legacy-quick';
+    }
+
     function parseRoom() {
       const value = roomInput.value.trim();
       if (roomPattern.test(value)) {
-        const prefixGroup = value.startsWith('g');
+        const query = value === prefilledRoom ? params : new URLSearchParams();
         return {
           room: value,
-          protectedRoom: value === prefilledRoom && params.get('protected') === '1',
-          ...(prefixGroup && { group: true })
+          protectedRoom: query.get('protected') === '1',
+          kind: getRoomKind(value, query)
         };
       }
       try {
@@ -1637,26 +1763,28 @@
         const query = new URLSearchParams(rawQuery);
         const room = query.get('room');
         if (roomPattern.test(room || '')) {
-          const isGroup = query.get('group') === '1' || query.get('broadcast') === '1' || room.startsWith('g');
-          return { room, protectedRoom: query.get('protected') === '1', group: isGroup };
+          return { room, protectedRoom: query.get('protected') === '1', kind: getRoomKind(room, query) };
         }
       } catch {}
       throw new Error('Paste a valid invite link or room ID.');
     }
 
-    async function join(create, roomOverride = '') {
+    async function join(create, saved = null) {
       if (pairing) return;
       clearAlert();
-      let room;
+      let room = saved?.room;
       try {
         if (create) {
-          room = roomPattern.test(roomOverride)
-            ? roomOverride
-            : `${mode === 'group' ? 'g' : ''}${window.crypto.randomUUID().replaceAll('-', '')}`;
+          roomKind = 'hosted';
+          if (!saved && !capacityInput.reportValidity()) return;
+          roomMaxUsers = saved?.maxUsers ?? capacityInput.valueAsNumber;
+          liveCapacity.value = String(roomMaxUsers);
+        } else if (saved) {
+          roomKind = saved.kind;
         } else {
           const parsed = parseRoom();
           room = parsed.room;
-          if (parsed.group !== undefined) mode = parsed.group ? 'group' : 'relay';
+          roomKind = parsed.kind;
           if (parsed.protectedRoom && !password.value) {
             passwordOptions.open = true;
             password.focus();
@@ -1683,27 +1811,43 @@
       pairing = true;
       phase = 'waiting';
       qrCollapsedOnConnect = false;
-      const lockOnJoin = create && lockInput.checked;
+      const lockOnJoin = create && (saved?.lockOnJoin ?? lockInput.checked);
+      roomLocked = Boolean(create && saved?.locked);
+      if (create && saved?.members) roomOccupancy = saved.members.length + 1;
       liveLockInput.checked = lockOnJoin;
       drawState();
       const secret = password.value;
       password.value = '';
       passwordStrength.hidden = true;
       try {
-        const [{ relayConnection, groupConnection }] = await Promise.all([libraries(), pendingClosePromise]);
+        const [{ relayConnection, groupConnection, hostedConnection, createRoomIdentity, restoreRoomIdentity, exportRoomIdentity }] =
+          await Promise.all([libraries(), pendingClosePromise]);
         if (session !== ticket) return;
-        const isGroup = mode === 'group';
-        lastRelaySession = { room, secret, group: isGroup, create: Boolean(create) };
-        const connect = isGroup ? groupConnection : relayConnection;
-        const next = await connect(callbacks(ticket), room, secret, { lockOnJoin });
+        const identity = roomKind !== 'hosted' ? undefined : saved?.identity ?? (saved?.identityKey
+          ? await restoreRoomIdentity(saved.identityKey)
+          : await createRoomIdentity());
+        const identityKey = identity && (saved?.identityKey ?? await exportRoomIdentity(identity));
+        if (session !== ticket) return;
+        if (create && !room) room = `r${identity.userId}`;
+        lastRelaySession = {
+          room, secret, kind: roomKind, create, identity, identityKey, maxUsers: roomMaxUsers, lockOnJoin,
+          locked: roomLocked, members: saved?.members, lockedMembers: saved?.lockedMembers, authority: saved?.authority,
+          restored: Boolean(saved?.restored || hostToResume)
+        };
+        const connect = roomKind === 'hosted' ? hostedConnection
+          : roomKind === 'legacy-group' ? groupConnection : relayConnection;
+        const next = await connect(callbacks(ticket), room, secret, {
+          lockOnJoin, identity, maxUsers: roomMaxUsers, savedRoom: saved, hosting: create
+        });
         if (session !== ticket) { void next.close(); return; }
         connection = next;
+        hostToResume = null;
+        saveHostedRoom();
         roomInput.value = room;
         const link = new URL(inviteUrl);
         link.hash = new URLSearchParams({
           room,
-          ...(secret && { protected: '1' }),
-          ...(isGroup && { group: '1' })
+          ...(secret && { protected: '1' })
         });
         invite.textContent = link.href;
         if (create) {
@@ -1726,14 +1870,13 @@
       const closePromise = reset('Reconnecting to room…', true, true);
       const ticket = session;
       phase = 'reconnecting';
-      mode = saved.group ? 'group' : 'relay';
       intent = saved.create ? 'create' : 'join';
       roomInput.value = saved.room;
       password.value = saved.secret;
       drawState();
       await closePromise;
       if (events.signal.aborted || session !== ticket || peers.size > 0 || mode === 'manual') return;
-      await join(Boolean(saved.create), saved.room);
+      await join(saved.create, saved);
     }
 
     function showCode(value, type) {
@@ -1793,6 +1936,10 @@
         }
       }
     }
+
+    // The relay transport closes all peer links during unload. Keep the roster
+    // saved before those disconnects so the same guests can reconnect.
+    window.addEventListener('beforeunload', () => { pageUnloading = true; }, { ...options, capture: true });
 
     document.addEventListener('visibilitychange', () => {
       syncWakeLock();
@@ -1879,29 +2026,45 @@
     get('choose-create').addEventListener('click', () => choose('create'), options);
     get('choose-join').addEventListener('click', () => choose('join'), options);
     get('back').addEventListener('click', () => {
+      if (hostToResume || lastRelaySession?.create) forgetHostedRoom();
       reset();
       get('choose-create').focus();
     }, options);
 
-    alertRetryButton.addEventListener('click', () => {
+    alertRetryButton.addEventListener('click', async () => {
       if (!lastRelaySession) return;
       const saved = lastRelaySession;
+      const ticket = session;
+      const retryAdmission = lastErrorCode === 'room-full' || lastErrorCode === 'room-locked';
       clearAlert();
-      void rejoinRelay(saved);
+      if (retryAdmission && connection?.retryAdmission) {
+        phase = 'waiting';
+        drawState();
+        if (await connection.retryAdmission()) return;
+      }
+      if (session === ticket) void rejoinRelay(saved);
     }, options);
 
     alertEditButton.addEventListener('click', () => {
       const savedRoom = roomInput.value;
-      const savedGroup = mode === 'group';
+      const savedKind = roomKind;
+      const savedSession = lastRelaySession;
       const savedIntent = intent || 'join';
       const needsPassword = lastErrorCode === 'decrypt-failed' || lastErrorCode === 'missing-password';
       reset('', true, false, false);
-      mode = savedGroup ? 'group' : 'relay';
+      roomKind = savedKind;
       intent = savedIntent;
-      roomInput.value = savedRoom;
-      if (needsPassword) passwordOptions.open = true;
+      if (savedSession?.create) {
+        hostToResume = { ...savedSession, protectedRoom: Boolean(savedSession.secret) };
+      }
+      if (savedSession?.kind === 'legacy-group' && !savedRoom.startsWith('g')) {
+        roomInput.value = '#' + new URLSearchParams({ room: savedRoom, group: '1' });
+      } else {
+        roomInput.value = savedRoom;
+      }
+      if (needsPassword || hostToResume?.protectedRoom) passwordOptions.open = true;
       drawState();
-      if (needsPassword) password.focus();
+      if (needsPassword || hostToResume?.protectedRoom) password.focus();
       else if (intent === 'join') roomInput.focus();
       else get('room-submit').focus();
     }, options);
@@ -1919,7 +2082,7 @@
 
     get('relay').addEventListener('submit', event => {
       event.preventDefault();
-      void join(intent === 'create');
+      void join(intent === 'create', hostToResume);
     }, options);
 
     roomInput.addEventListener('input', () => {
@@ -1953,16 +2116,52 @@
       }
     }, options);
 
+    root.querySelectorAll('[data-peer-capacity-step]').forEach(button => button.addEventListener('click', () => {
+      const field = button.parentElement.querySelector('input');
+      const current = field.validity.valid ? field.valueAsNumber : field === liveCapacity ? roomMaxUsers : 2;
+      const next = current + Number(button.dataset.peerCapacityStep);
+      field.value = Math.max(Number(field.min), Math.min(Number(field.max), next));
+    }, options));
+
+    get('capacity-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!connection || !lastRelaySession?.create) return;
+      const next = liveCapacity.valueAsNumber;
+      clearCapacityFeedback();
+      capacityStatus.textContent = '';
+      try {
+        connection.setMaxUsers(next);
+        roomMaxUsers = next;
+        lastRelaySession.maxUsers = next;
+        saveHostedRoom();
+        if (lastErrorCode === 'room-full' && roomOccupancy < next) clearAlert();
+        capacitySubmit.classList.add('copied');
+        capacityConfirmation.textContent = `Room limit updated to ${next} people.`;
+        capacityFeedbackTimer = setTimeout(clearCapacityFeedback, 2000);
+        drawState();
+      } catch (error) {
+        capacityStatus.textContent = error.message;
+      }
+    }, options);
+
     liveLockInput.addEventListener('change', () => {
+      if (!connection || !lastRelaySession?.create) return;
       const next = liveLockInput.checked;
-      connection?.setLocked?.(next);
-      roomLocked = next && peers.size > 0;
+      lastRelaySession.lockOnJoin = next;
+      roomLocked = connection.setLocked(next);
+      lastRelaySession.locked = roomLocked;
+      saveHostedRoom();
       drawState();
     }, options);
 
     get('disconnect').addEventListener('click', () => {
       if (hasActiveTransfers()) transferStatus.textContent = 'Transfer ended.';
+      if (hostToResume || lastRelaySession?.create) forgetHostedRoom();
       reset();
+    }, options);
+
+    get('claim-host').addEventListener('click', () => {
+      connection?.claimHost?.();
     }, options);
 
     get('copy-invite').addEventListener('click', event => copyText(invite.textContent, event.currentTarget, invite), options);
@@ -2143,7 +2342,7 @@
         if (!count) throw new Error('No connected device received the message. Try again.');
         appendMessage('You', text);
         if (chatInput.value === draft) chatInput.value = '';
-        if (mode === 'group') {
+        if (peers.size > 1) {
           chatStatus.textContent = count < peers.size
             ? `Sent to ${count} of ${peers.size} devices.`
             : `Sent to ${count} ${count === 1 ? 'device' : 'devices'}.`;
@@ -2162,7 +2361,14 @@
       manualFeedback = 'Pairing offer loaded. Answer it, then send the answer back.';
     }
     drawState();
-    if (!prefilledOffer && roomInput.value) {
+    if (hostToResume) {
+      if (hostToResume.protectedRoom) {
+        passwordOptions.open = true;
+        password.focus();
+      } else {
+        void join(true, hostToResume);
+      }
+    } else if (!prefilledOffer && roomInput.value) {
       if (params.get('protected') === '1') {
         passwordOptions.open = true;
         drawState();
@@ -2176,7 +2382,7 @@
 
   window.portfolioTools.set('peer-share', {
     title: 'Peer-to-Peer File Share',
-    description: 'Send files directly between browsers using a private invite, manual pairing codes, or a 2–4 peer group room.',
+    description: `Send files directly between browsers using manual pairing codes or a room for 2–${groupMaxUsers} people.`,
     pageClass: 'compact-tool-page',
     share: true,
     render,

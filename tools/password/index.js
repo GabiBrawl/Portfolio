@@ -40,7 +40,7 @@
           <div class="password-settings">
             <div class="password-count">
               <label for="password-count" data-count-label>Characters</label>
-              <div class="password-stepper">
+              <div class="tool-number-stepper">
                 <button class="tool-button" type="button" data-step="-1" aria-label="Decrease length">−</button>
                 <input id="password-count" name="count" type="number" step="1" required aria-describedby="password-count-range">
                 <button class="tool-button" type="button" data-step="1" aria-label="Increase length">+</button>

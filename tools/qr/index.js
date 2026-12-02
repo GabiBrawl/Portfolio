@@ -310,11 +310,12 @@
         if (url.origin !== portfolioRoot.origin || url.pathname !== portfolioRoot.pathname || url.searchParams.get('tools') !== 'peer-share') return null;
         const query = new URLSearchParams(url.hash.slice(1));
         const room = query.get('room');
-        if (!/^[a-f0-9]{32}$/.test(room || '')) return null;
+        if (!/^(?:g?[a-f0-9]{32}|r[0-9A-Za-z]{22})$/.test(room || '')) return null;
         const invite = new URL('?tools=peer-share', portfolioRoot);
         invite.hash = new URLSearchParams({
           room,
           ...(query.get('protected') === '1' && { protected: '1' }),
+          ...(query.get('group') === '1' && { group: '1' }),
           ...(query.get('broadcast') === '1' && { broadcast: '1' })
         });
         return invite;
