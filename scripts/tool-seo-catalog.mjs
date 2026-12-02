@@ -391,24 +391,24 @@ export const TOOL_SEO_CATALOG = [
     seoTitle: "Peer-to-Peer File Share — Browser WebRTC Transfer | Gabi's Tools",
     metaDescription: 'Send a file directly between browsers with WebRTC. Pair through a public-relay invite or exchange manual pairing codes by text or QR.',
     keywords: 'WebRTC file sharing, browser peer to peer file transfer, manual WebRTC signaling, LAN file share',
-    lead: 'Pair two browsers to send files and messages, or create a Broadcast room for group messages.',
+    lead: 'Pair two browsers or a 2–4 device Group room to exchange messages and SHA-256 verified files over WebRTC.',
     overview: [
-      'Quick rooms use public Nostr relays for discovery. Manual pairing exchanges an offer and answer as text or QR, with optional STUN for devices on different networks.',
-      'The receiver approves each file. Supported browsers can write incoming data straight to disk.'
+      'Quick rooms connect two devices via public Nostr relays, Group rooms support 2 to 4 devices in a WebRTC mesh, and Manual pairing exchanges SDP offers and answers with zero signaling servers.',
+      'Receivers approve each incoming transfer, can resume interrupted transfers from disk, and verify full-file SHA-256 digests and DTLS 4-word SAS codes.'
     ],
     features: [
-      'Quick room invite links and QR codes with an optional password',
-      'Manual offer and answer codes with QR images',
-      'One-to-one messages and Broadcast rooms for up to eight devices',
-      'Direct file transfer with progress, receiver approval, and cancellation'
+      'Quick room invites, Group rooms (2–4 devices), and client-side room locking',
+      'Manual offer and answer codes with QR images and no signaling server',
+      'Drag-and-drop file queue with speed, ETA, byte-offset resume, and SHA-256 verification',
+      'Group chat with timestamps, clipboard text/image paste, and DTLS 4-word SAS verification'
     ],
     howTo: [
-      'Create a room and share the invite link or show its QR code. The other device can open the link, scan it with QR Scanner, or paste it into Join room.',
-      'For manual pairing, exchange an offer and answer. QR Scanner can open an offer in File Share and send a scanned answer back to the original tab when opened from Scan answer.',
-      'After connecting, select a file and press Send file.',
-      'On the receiving device, approve the file and choose where to save it.'
+      'Create a Quick room or Group room and share the invite link or QR code, or exchange Manual pairing codes without relays.',
+      'Compare the 4-word verification code out-of-band to confirm DTLS keys match.',
+      'Drop files, paste images, or choose files (and select one or all recipients in Group rooms).',
+      'On the receiving device, review the name and size, accept or resume, and verify the SHA-256 badge before downloading.'
     ],
-    privacy: 'File bytes travel through the WebRTC data channel. Quick rooms contact public relays for signaling and use public STUN. Manual pairing uses STUN only when requested.',
+    privacy: 'Signaling goes through third-party relays in Quick and Group rooms (or manual codes with none); file data goes directly peer-to-peer, and connected peers can see each other\'s IP addresses.',
     faqs: [
       {
         question: 'Does Quick room need an account or API key?',

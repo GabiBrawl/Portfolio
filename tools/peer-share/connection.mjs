@@ -1,7 +1,18 @@
 const stunServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-export const chunkSize = 32 * 1024;
+export const chunkSize = 16 * 1024;
 export const chatLimit = 1000;
 const maxSignalBytes = 64 * 1024;
+
+const sasWords = [
+  'amber', 'anchor', 'apple', 'arch', 'arrow', 'atlas', 'badge', 'bamboo',
+  'basin', 'beacon', 'birch', 'blade', 'bloom', 'breeze', 'bridge', 'brook',
+  'cabin', 'canyon', 'cedar', 'chalk', 'chime', 'cinder', 'cliff', 'cloud',
+  'clover', 'cobalt', 'comet', 'coral', 'crane', 'crest', 'crown', 'crystal',
+  'daisy', 'delta', 'dune', 'eagle', 'echo', 'ember', 'falcon', 'fern',
+  'flint', 'forge', 'frost', 'garden', 'glacier', 'grain', 'grove', 'harbor',
+  'haven', 'hazel', 'horizon', 'island', 'ivory', 'jasper', 'juniper', 'lantern',
+  'larch', 'laurel', 'lemon', 'linden', 'lotus', 'lunar', 'maple', 'meadow'
+];
 
 function encodeBytes(bytes) {
   let binary = '';
@@ -55,6 +66,60 @@ export async function decodeSignal(code, type) {
   }
 }
 
+function extractFingerprint(sdp) {
+  if (!sdp || typeof sdp !== 'string') return '';
+  const match = /^a=fingerprint:([^\r\n]+)/m.exec(sdp);
+  return match ? match[1].trim().toLowerCase() : '';
+}
+
+async function computeSas(peer) {
+  const localFp = extractFingerprint(peer.localDescription?.sdp);
+  const remoteFp = extractFingerprint(peer.remoteDescription?.sdp);
+  if (!localFp || !remoteFp || !globalThis.crypto?.subtle) return '';
+  const pair = [localFp, remoteFp].sort().join('|');
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`sas-v1:${pair}`)));
+  return [
+    sasWords[digest[0] & 63],
+    sasWords[digest[1] & 63],
+    sasWords[digest[2] & 63],
+    sasWords[digest[3] & 63]
+  ].join(' · ');
+}
+
+async function inspectQuality(peer) {
+  if (typeof peer.getStats !== 'function') return { kind: 'unknown', detail: '' };
+  try {
+    const stats = await peer.getStats();
+    let selected;
+    for (const report of stats.values()) {
+      if (report.type === 'transport' && report.selectedCandidatePairId) {
+        selected = stats.get(report.selectedCandidatePairId);
+        break;
+      }
+    }
+    if (!selected) {
+      for (const report of stats.values()) {
+        if (report.type === 'candidate-pair' && (report.nominated || report.state === 'succeeded')) {
+          selected = report;
+          if (report.nominated) break;
+        }
+      }
+    }
+    if (!selected) return { kind: 'unknown', detail: '' };
+    const local = stats.get(selected.localCandidateId);
+    const remote = stats.get(selected.remoteCandidateId);
+    const localType = local?.candidateType || 'unknown';
+    const remoteType = remote?.candidateType || 'unknown';
+    const relayed = localType === 'relay' || remoteType === 'relay';
+    return {
+      kind: relayed ? 'relayed' : 'direct',
+      detail: `${localType} → ${remoteType}`
+    };
+  } catch {
+    return { kind: 'unknown', detail: '' };
+  }
+}
+
 function waitEvent(target, event, ready, signal, timeoutMs) {
   if (signal.aborted) return Promise.reject(new Error('The connection closed.'));
   if (ready()) return Promise.resolve();
@@ -85,7 +150,7 @@ function waitEvent(target, event, ready, signal, timeoutMs) {
 
 function bindFileChannel(channel, callbacks, signal) {
   channel.binaryType = 'arraybuffer';
-  channel.bufferedAmountLowThreshold = 512 * 1024;
+  channel.bufferedAmountLowThreshold = 256 * 1024;
   channel.addEventListener('open', callbacks.open, { signal });
   channel.addEventListener('message', event => callbacks.message(event.data), { signal });
   channel.addEventListener('close', callbacks.close, { signal });
@@ -94,7 +159,7 @@ function bindFileChannel(channel, callbacks, signal) {
     close: () => channel.close(),
     async send(data) {
       if (channel.readyState !== 'open') throw new Error('Connect a peer first.');
-      if (channel.bufferedAmount > 1024 * 1024) {
+      if (channel.bufferedAmount > 512 * 1024) {
         await waitEvent(channel, 'bufferedamountlow', () => channel.bufferedAmount <= channel.bufferedAmountLowThreshold, signal, 30000);
       }
       channel.send(data);
@@ -103,14 +168,13 @@ function bindFileChannel(channel, callbacks, signal) {
 }
 
 function bindDeviceChannel(peer, callbacks, signal) {
-  // Keep optional device details separate from the file protocol.
   let channel;
   try {
     channel = peer.createDataChannel('portfolio-device-v1', { negotiated: true, id: 62 });
   } catch {
-    return;
+    return null;
   }
-  const { deviceType, device } = callbacks;
+  const { deviceType, device, chatReady, chat, rejected } = callbacks;
   const notify = data => {
     if (channel.readyState !== 'open') return;
     try { channel.send(data); } catch {}
@@ -123,14 +187,18 @@ function bindDeviceChannel(peer, callbacks, signal) {
   }, { signal });
   channel.addEventListener('message', ({ data }) => {
     if (typeof data !== 'string') return;
+    if (data === 'rejected:room-locked' || data === 'rejected:room-full') {
+      rejected?.(data.slice('rejected:'.length));
+      return;
+    }
     if (data === 'chat-ready?' || data === 'chat-ready') {
-      if (!canChat) callbacks.chatReady();
+      if (!canChat) chatReady(true);
       canChat = true;
       if (data.endsWith('?')) notify('chat-ready');
       return;
     }
     if (canChat && data.startsWith('chat:') && data.length <= chatLimit + 5) {
-      callbacks.chat(data.slice(5));
+      chat(data.slice(5));
       return;
     }
     const match = /^(phone|tablet|computer|unknown)(\?)?$/.exec(data);
@@ -142,21 +210,40 @@ function bindDeviceChannel(peer, callbacks, signal) {
     }
   }, { signal });
   signal.addEventListener('abort', () => channel.close(), { once: true });
-  channel.addEventListener('close', () => callbacks.chatReady(false), { signal });
-  return text => {
-    if (!canChat || channel.readyState !== 'open') throw new Error('Chat is unavailable on this connection.');
-    if (channel.bufferedAmount > 64 * 1024) throw new Error('The chat is busy. Try again in a moment.');
-    channel.send('chat:' + text);
-    return 1;
+  channel.addEventListener('close', () => chatReady(false), { signal });
+  return {
+    get ready() { return canChat && channel.readyState === 'open'; },
+    sendChat(text) {
+      if (!canChat || channel.readyState !== 'open') throw new Error('Chat is unavailable on this connection.');
+      if (channel.bufferedAmount > 64 * 1024) throw new Error('The chat is busy. Try again in a moment.');
+      channel.send('chat:' + text);
+      return 1;
+    }
   };
+}
+
+function attachPeerTelemetry(peer, peerId, callbacks, signal) {
+  const refresh = async () => {
+    if (signal.aborted) return;
+    const [sas, quality] = await Promise.all([computeSas(peer), inspectQuality(peer)]);
+    if (signal.aborted) return;
+    if (sas) callbacks.peerSas?.(peerId, sas);
+    if (quality.kind !== 'unknown') callbacks.peerQuality?.(peerId, quality);
+  };
+  void refresh();
+  const timer = setInterval(() => void refresh(), 5000);
+  signal.addEventListener('abort', () => clearInterval(timer), { once: true });
 }
 
 export function manualConnection(callbacks, useStun) {
   const peer = new RTCPeerConnection({ iceServers: useStun ? stunServers : [] });
   const events = new AbortController();
   const { signal } = events;
-  const chat = bindDeviceChannel(peer, callbacks, signal);
+  const peerId = 'manual';
+  const label = 'Other device';
   let channel;
+  let deviceChannel;
+
   function close() {
     events.abort();
     channel?.close();
@@ -170,12 +257,37 @@ export function manualConnection(callbacks, useStun) {
   }
 
   function bind(dataChannel) {
-    channel = bindFileChannel(dataChannel, { ...callbacks, close: disconnected }, signal);
+    channel = bindFileChannel(dataChannel, {
+      open() {
+        callbacks.peerOpen({
+          peerId,
+          label,
+          send: payload => channel.send(payload)
+        });
+        attachPeerTelemetry(peer, peerId, callbacks, signal);
+      },
+      message: data => callbacks.peerMessage(peerId, data),
+      close: disconnected
+    }, signal);
   }
+
+  deviceChannel = bindDeviceChannel(peer, {
+    deviceType: callbacks.deviceType,
+    device: type => callbacks.peerDevice(peerId, type),
+    chatReady: ready => callbacks.peerChatReady(peerId, ready),
+    chat: text => callbacks.peerChat(peerId, text)
+  }, signal);
 
   peer.addEventListener('datachannel', event => bind(event.channel), { signal });
   peer.addEventListener('connectionstatechange', () => {
-    if (peer.connectionState === 'failed' || peer.connectionState === 'closed') disconnected();
+    if (peer.connectionState === 'failed') {
+      if (!signal.aborted) {
+        close();
+        callbacks.close('Direct connection failed (strict NAT or firewall blocked WebRTC; no TURN server is configured).');
+      }
+    } else if (peer.connectionState === 'closed') {
+      disconnected();
+    }
   }, { signal });
 
   async function local(description) {
@@ -186,7 +298,11 @@ export function manualConnection(callbacks, useStun) {
 
   return {
     close,
-    chat,
+    setLocked() {},
+    chat(text) {
+      if (!deviceChannel?.ready) throw new Error('Wait for a peer to join the room.');
+      return deviceChannel.sendChat(text);
+    },
     async offer() {
       bind(peer.createDataChannel('portfolio-file-v1'));
       return local(await peer.createOffer());
@@ -198,135 +314,215 @@ export function manualConnection(callbacks, useStun) {
     async finish(code) {
       await peer.setRemoteDescription(await decodeSignal(code, 'answer'));
     },
-    async send(data) {
+    async send(targetPeerId, data) {
       if (!channel) throw new Error('Connect a peer first.');
       await channel.send(data);
     }
   };
 }
 
-export async function relayConnection(callbacks, roomId, password) {
-  const { joinRoom } = await import('./nostr.bundle.mjs');
+async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lockOnJoin = false }) {
+  const { joinRoom, clearUserIdentity } = await import('./nostr.bundle.mjs');
+  await clearUserIdentity(appId).catch(() => {});
   const room = joinRoom({
-    appId: 'gabibrawl-portfolio-peer-share-v1',
+    appId,
     ...(password && { password }),
     identity: 'none',
-    maxUsers: 2,
+    maxUsers,
     rtcConfig: { iceServers: stunServers }
   }, roomId);
   const events = new AbortController();
-  let channel;
-  let channelEvents;
-  let activePeer;
-  let chat;
+  const peers = new Map();
+  let nextLabel = 1;
+  let locked = false;
+  let lockAfterFirst = Boolean(lockOnJoin);
 
-  function losePeer(peerId) {
-    if (peerId !== activePeer || events.signal.aborted) return;
-    activePeer = undefined;
-    const previous = channel;
-    channel = undefined;
-    chat = undefined;
-    channelEvents?.abort();
-    channelEvents = undefined;
-    previous?.close();
-    callbacks.interrupted();
+  function losePeer(peerId, reason = 'left') {
+    const entry = peers.get(peerId);
+    if (!entry || events.signal.aborted) return;
+    peers.delete(peerId);
+    entry.events.abort();
+    entry.channel?.close();
+    callbacks.peerLeave(peerId, entry.label, reason);
   }
 
   room.onPeerJoin(({ peerId }) => {
-    if (activePeer || events.signal.aborted) return;
+    if (peers.has(peerId) || events.signal.aborted) return;
     const peer = room.getPeers()[peerId]?.connection;
     if (!peer) return;
-    activePeer = peerId;
+    if (locked || peers.size >= maxUsers - 1) {
+      const reasonCode = locked ? 'room-locked' : 'room-full';
+      callbacks.notice(
+        locked ? 'Room is locked; blocked a new join attempt.' : `This room already has ${maxUsers} devices.`,
+        { code: reasonCode, level: 'warning' }
+      );
+      try {
+        const ch = peer.createDataChannel('portfolio-device-v1', { negotiated: true, id: 62 });
+        let closed = false;
+        const finishClose = () => {
+          if (closed) return;
+          closed = true;
+          try { ch.close(); } catch {}
+          try { peer.close(); } catch {}
+        };
+        const timer = setTimeout(finishClose, 600);
+        ch.addEventListener('open', () => {
+          try { ch.send(`rejected:${reasonCode}`); } catch {}
+          setTimeout(() => { clearTimeout(timer); finishClose(); }, 100);
+        }, { once: true });
+      } catch {
+        try { peer.close(); } catch {}
+      }
+      return;
+    }
+    const peerEvents = new AbortController();
+    const label = maxUsers <= 2 ? 'Other device' : `Device ${nextLabel++}`;
     try {
-      // Trystero establishes the peer connection. Both sides open the same ordered file channel.
       const data = peer.createDataChannel('portfolio-file-v1', { negotiated: true, id: 60, ordered: true });
-      const peerEvents = new AbortController();
-      channelEvents = peerEvents;
+      const entry = {
+        peerId,
+        label,
+        peer,
+        events: peerEvents,
+        channel: null,
+        deviceChannel: null
+      };
+      peers.set(peerId, entry);
+
+      if (lockAfterFirst) {
+        locked = true;
+        callbacks.roomLocked?.(true);
+      }
+
       peer.addEventListener('connectionstatechange', () => {
-        if (peer.connectionState === 'failed' || peer.connectionState === 'closed') losePeer(peerId);
+        if (peer.connectionState === 'failed') {
+          losePeer(peerId, 'failed');
+        } else if (peer.connectionState === 'closed') {
+          losePeer(peerId, 'left');
+        }
       }, { signal: peerEvents.signal });
-      channel = bindFileChannel(data, { ...callbacks, close: () => {
-        if (channelEvents !== peerEvents) return;
-        losePeer(peerId);
-        peer.close();
-      } }, peerEvents.signal);
-      chat = bindDeviceChannel(peer, callbacks, peerEvents.signal);
+
+      entry.channel = bindFileChannel(data, {
+        open() {
+          callbacks.peerOpen({
+            peerId,
+            label,
+            send: payload => entry.channel.send(payload)
+          });
+          attachPeerTelemetry(peer, peerId, callbacks, peerEvents.signal);
+        },
+        message: payload => callbacks.peerMessage(peerId, payload),
+        close: () => {
+          losePeer(peerId, 'left');
+          try { peer.close(); } catch {}
+        }
+      }, peerEvents.signal);
+
+      entry.deviceChannel = bindDeviceChannel(peer, {
+        deviceType: callbacks.deviceType,
+        device: type => callbacks.peerDevice(peerId, type),
+        chatReady: ready => callbacks.peerChatReady(peerId, ready),
+        chat: text => callbacks.peerChat(peerId, text),
+        rejected(reasonCode) {
+          losePeer(peerId, 'left');
+          try { peer.close(); } catch {}
+          if (reasonCode === 'room-locked') {
+            callbacks.notice('The host locked this room and is not accepting new devices.', { code: 'room-locked', level: 'error' });
+          } else if (reasonCode === 'room-full') {
+            callbacks.notice(`This room is full (maximum ${maxUsers} devices).`, { code: 'room-full', level: 'error' });
+          }
+        }
+      }, peerEvents.signal);
     } catch (error) {
-      callbacks.close(error.message);
+      peerEvents.abort();
+      peers.delete(peerId);
+      callbacks.notice(error.message, { code: 'peer-error', level: 'error' });
     }
   });
-  room.onPeerLeave(({ peerId }) => losePeer(peerId));
-  room.onError(({ code }) => {
-    if (code === 'decrypt-failed') callbacks.notice('Could not pair. Check that the room passwords match.');
-    if (code === 'relay-failed') callbacks.notice('Public relays are unavailable. Try manual pairing.');
-    if (code === 'peer-connect-failed') callbacks.notice('A direct connection could not be established.');
-    if (code === 'room-full') callbacks.notice('This room already has two participants.');
+
+  room.onPeerLeave(({ peerId }) => losePeer(peerId, 'left'));
+  room.onError(({ code, peerId }) => {
+    const hasPeers = peers.size > 0;
+    const level = hasPeers ? 'warning' : 'error';
+    if (code === 'decrypt-failed') {
+      callbacks.notice(
+        hasPeers
+          ? 'Blocked a handshake using the wrong room password.'
+          : 'Wrong room password or corrupted handshake. Check the password and try again.',
+        { code, level }
+      );
+    }
+    if (code === 'relay-failed') {
+      callbacks.notice(
+        hasPeers
+          ? 'Public signaling relays are unavailable; existing peer connections remain active.'
+          : 'Public signaling relays are unavailable. Try Manual pairing.',
+        { code, level }
+      );
+    }
+    if (code === 'peer-connect-failed') {
+      if ((peerId && peers.has(peerId)) || peers.size >= maxUsers - 1) return;
+      callbacks.notice(
+        hasPeers
+          ? 'Another device could not complete a direct WebRTC connection (existing connections remain active).'
+          : 'Could not connect directly (strict NAT or firewall blocked WebRTC; no TURN server is configured).',
+        { code, level }
+      );
+    }
+    if (code === 'room-full') callbacks.notice(`This room is full (maximum ${maxUsers} devices).`, { code, level });
   });
+
   return {
+    setLocked(next) {
+      lockAfterFirst = Boolean(next);
+      locked = Boolean(next) && peers.size > 0;
+    },
     chat(text) {
-      if (!chat) throw new Error('Wait for a peer to join the room.');
-      return chat(text);
+      let sent = 0;
+      for (const entry of peers.values()) {
+        if (!entry.deviceChannel?.ready) continue;
+        try {
+          sent += entry.deviceChannel.sendChat(text);
+        } catch {}
+      }
+      if (!sent && peers.size === 0) throw new Error('Wait for a peer to join the room.');
+      return sent;
     },
     close() {
       events.abort();
-      channelEvents?.abort();
-      channel?.close();
-      void Promise.resolve(room.leave()).catch(() => {});
+      for (const entry of peers.values()) {
+        entry.events.abort();
+        entry.channel?.close();
+      }
+      peers.clear();
+      return Promise.resolve(room.leave()).catch(() => {});
     },
-    async send(data) {
-      if (!channel) throw new Error('Wait for a peer to join the room.');
-      await channel.send(data);
+    async send(targetPeerId, data) {
+      const entry = peers.get(targetPeerId);
+      if (!entry?.channel) throw new Error('Connect a peer first.');
+      await entry.channel.send(data);
     }
   };
 }
 
-export async function broadcastConnection(callbacks, roomId, password) {
-  const { joinRoom } = await import('./nostr.bundle.mjs');
-  const room = joinRoom({
-    appId: 'gabibrawl-portfolio-broadcast-v1',
-    ...(password && { password }),
-    identity: 'none',
-    maxUsers: 8,
-    maxReceiveBytes: 4096,
-    rtcConfig: { iceServers: stunServers }
-  }, roomId);
-  const events = new AbortController();
-  const { signal } = events;
-  const channel = room.makeAction('room-chat');
-  const peers = new Map();
-  let nextLabel = 1;
+export function relayConnection(callbacks, roomId, password, options = {}) {
+  return roomConnection({
+    appId: 'gabibrawl-portfolio-peer-share-v1',
+    maxUsers: 2,
+    callbacks,
+    roomId,
+    password,
+    lockOnJoin: options.lockOnJoin
+  });
+}
 
-  room.onPeerJoin(({ peerId }) => {
-    if (peers.has(peerId)) return;
-    peers.set(peerId, `Device ${nextLabel++}`);
-    callbacks.members(peers.size);
-  }, { signal });
-  room.onPeerLeave(({ peerId }) => {
-    if (peers.delete(peerId)) callbacks.members(peers.size);
-  }, { signal });
-  channel.onReceive(({ byteLength, peerId }) => peers.has(peerId) && byteLength <= 4096, { signal });
-  channel.onMessage((text, { peerId }) => {
-    if (typeof text === 'string' && text.length <= chatLimit && peers.has(peerId)) {
-      callbacks.chat(text, peers.get(peerId));
-    }
-  }, { signal });
-  room.onError(({ code }) => {
-    if (code === 'decrypt-failed') callbacks.notice('Could not join. Check that the room passwords match.');
-    if (code === 'relay-failed') callbacks.notice('Public relays are unavailable. Try again later.');
-    if (code === 'peer-connect-failed') callbacks.notice('A direct connection could not be established.');
-    if (code === 'room-full') callbacks.notice('This room already has eight devices.');
-  }, { signal });
-
-  return {
-    close() {
-      events.abort();
-      void room.leave().catch(() => {});
-    },
-    async chat(text) {
-      const results = await Promise.allSettled(
-        [...peers.keys()].map(target => channel.send(text, { target, signal }))
-      );
-      return results.filter(result => result.status === 'fulfilled').length;
-    }
-  };
+export function groupConnection(callbacks, roomId, password, options = {}) {
+  return roomConnection({
+    appId: 'gabibrawl-portfolio-group-v1',
+    maxUsers: 4,
+    callbacks,
+    roomId,
+    password,
+    lockOnJoin: options.lockOnJoin
+  });
 }

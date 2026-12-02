@@ -7,10 +7,18 @@
   const storageUrl = new URL('./storage.mjs', scriptUrl).href;
   const inviteUrl = new URL('../../?tools=peer-share', scriptUrl).href;
   const scannerUrl = new URL('../../?tools=qr', scriptUrl).href;
-  const roomPattern = /^[a-f0-9]{32}$/;
+  const roomPattern = /^(?:g)?[a-f0-9]{32}$/;
   const manualOffer = /^pf1-o[gr]\.[\w-]{1,88000}$/;
   const manualAnswer = /^pf1-a[gr]\.[\w-]{1,88000}$/;
-  const deviceLabels = { phone: 'phone', tablet: 'tablet', computer: 'computer', unknown: 'device' };
+  const largeBroadcastThreshold = 10 * 1024 * 1024;
+  const deviceLabels = { phone: 'Phone', tablet: 'Tablet', computer: 'Computer', unknown: 'Other device' };
+  const phaseIcons = {
+    ready: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
+    waiting: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+    reconnecting: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.3-3.4M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+    connected: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+    failed: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+  };
 
   function localDeviceType() {
     const { userAgent, userAgentData, platform, maxTouchPoints } = window.navigator;
@@ -19,151 +27,237 @@
     if (/Android/i.test(userAgent)) return 'tablet';
     return userAgent ? 'computer' : 'unknown';
   }
-  const formatBytes = bytes => {
+
+  function formatBytes(bytes) {
     const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
     const unit = Math.min(units.length - 1, bytes ? Math.max(0, Math.floor(Math.log(bytes) / Math.log(1024))) : 0);
     return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(bytes / 1024 ** unit)} ${units[unit]}`;
-  };
+  }
+
+  function formatEta(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return '';
+    if (seconds < 60) return `~${seconds}s left`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `~${mins}m ${secs}s left`;
+  }
+
+  function formatTime(date = new Date()) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function evaluatePassword(pw) {
+    if (!pw) return null;
+    let score = 0;
+    if (pw.length >= 8) score += 1;
+    if (pw.length >= 14) score += 1;
+    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
+    if (/\d/.test(pw)) score += 1;
+    if (/[^a-zA-Z0-9]/.test(pw)) score += 1;
+    if (pw.length < 6 || score <= 1) return { level: 'weak', label: 'Strength: Weak — use 8+ characters with mixed types.' };
+    if (score <= 3) return { level: 'fair', label: 'Strength: Fair — add length or symbols for stronger rooms.' };
+    return { level: 'strong', label: 'Strength: Strong.' };
+  }
 
   function render() {
     return `
-      <section class="tool-workspace peer-share">
+      <section class="tool-workspace peer-share" data-peer-phase="ready">
         <div class="tool-toolbar">
-          <div class="tool-button-group" data-peer-modes role="group" aria-label="Pairing method">
-            <button type="button" class="tool-button" data-peer-mode="relay">Quick room</button>
-            <button type="button" class="tool-button" data-peer-mode="manual">Manual pairing</button>
-            <button type="button" class="tool-button" data-peer-mode="broadcast">Broadcast room</button>
+          <div class="peer-toolbar-left">
+            <div class="tool-button-group" data-peer-modes role="group" aria-label="Pairing method">
+              <button type="button" class="tool-button" data-peer-mode="relay">Quick room</button>
+              <button type="button" class="tool-button" data-peer-mode="manual">Manual pairing</button>
+              <button type="button" class="tool-button" data-peer-mode="group">Group room</button>
+            </div>
+            <button type="button" class="tool-button peer-toolbar-button" data-peer-back hidden>Back</button>
+            <button type="button" class="tool-button peer-toolbar-button" data-peer-disconnect hidden>Leave room</button>
           </div>
-          <button type="button" class="tool-text-button" data-peer-back hidden>Back</button>
-          <button type="button" class="tool-button" data-peer-disconnect hidden>Disconnect</button>
+          <button type="button" class="tool-button peer-help-button" data-peer-help aria-expanded="false" aria-controls="peer-help-panel" aria-label="How it works" title="How it works">?</button>
+        </div>
+        <div class="peer-help-panel" id="peer-help-panel" data-peer-help-panel hidden>
+          <p><strong>Quick room (1:1) &amp; Group room (2–4 peers):</strong> WebRTC session offers and answers pass through public Nostr relays so devices can find each other by invite link or QR. Room passwords encrypt the handshake locally and are never added to invite links or stored.</p>
+          <p><strong>Manual pairing:</strong> Exchanges base64 WebRTC SDP descriptors by copy/paste or QR with zero signaling servers. Public STUN is contacted only if checked.</p>
+          <p><strong>Direct transfer &amp; verification:</strong> Files stream in 16 KiB chunks over a reliable WebRTC data channel, write to browser OPFS disk storage when supported (or up to 256 MiB in memory), support byte-offset resume on reconnect, and verify a full-file SHA-256 digest on completion. Compare the 4-word verification code out-of-band to confirm DTLS keys match.</p>
         </div>
         <div class="peer-stage">
           <div class="peer-stage-controls">
-          <section class="tool-pane" data-peer-setup>
-            <div class="peer-step" data-peer-choose>
-              <h2 class="peer-stage-title">Pair two devices</h2>
-              <p class="tool-workspace-note" data-peer-method-note></p>
-              <div class="peer-actions">
-                <button type="button" class="tool-button tool-button-primary" data-peer-choose-create>Create room</button>
-                <button type="button" class="tool-button" data-peer-choose-join>Join room</button>
+            <div class="peer-alert-banner" data-peer-alert role="alert" hidden>
+              <div class="peer-alert-head" data-peer-alert-head></div>
+              <p data-peer-alert-detail></p>
+              <div class="peer-actions" data-peer-alert-actions hidden>
+                <button type="button" class="tool-button tool-button-primary peer-button-compact" data-peer-alert-retry hidden>Try again</button>
+                <button type="button" class="tool-button peer-button-compact" data-peer-alert-edit hidden>Edit room / password</button>
+                <button type="button" class="tool-button peer-button-compact" data-peer-alert-manual hidden>Switch to Manual pairing</button>
+                <button type="button" class="tool-button peer-button-compact" data-peer-alert-dismiss hidden>Dismiss</button>
               </div>
             </div>
-            <form class="peer-step" data-peer-relay hidden>
-              <h2 class="tool-pane-title" data-peer-room-title></h2>
-              <label class="tool-label" data-peer-room-field>Invite link or room ID
-                <input class="tool-control" type="text" data-peer-room maxlength="2048" placeholder="Paste an invite to join" spellcheck="false">
-              </label>
-              <details class="tool-details peer-password" data-peer-password-options>
-                <summary>Room password</summary>
-                <label class="tool-label">Password
-                  <input class="tool-control" type="password" data-peer-password autocomplete="off" maxlength="128">
-                </label>
-                <p class="tool-workspace-note" data-peer-password-hint></p>
-              </details>
-              <div class="peer-actions">
-                <button type="submit" class="tool-button tool-button-primary" data-peer-room-submit></button>
-                <a class="tool-button peer-scan-link" href="${scannerUrl}" data-tools-navigation="?tools=qr" data-peer-scan-invite>Scan an invite QR</a>
+            <section class="tool-pane" data-peer-setup>
+              <div class="peer-step peer-joining-card" data-peer-joining hidden>
+                <h2 class="tool-pane-title" data-peer-joining-title>Joining room…</h2>
+                <p class="tool-workspace-note" data-peer-joining-note>Connecting to public Nostr relays and looking for the host.</p>
+                <p class="peer-joining-meta" data-peer-joining-room></p>
               </div>
-            </form>
-            <div class="peer-step" data-peer-invite-step hidden>
-              <h2 class="tool-pane-title" data-peer-invite-title>Invite the other device</h2>
-              <p class="tool-workspace-note">Share the invite link or have the other device scan its QR code.</p>
-              <div class="peer-actions">
-                <button type="button" class="tool-button tool-button-primary" data-peer-copy-invite>Copy invite</button>
-                <button type="button" class="tool-button" data-peer-invite-qr-button aria-expanded="false">Show QR code</button>
-              </div>
-              <canvas data-peer-invite-qr role="img" aria-label="Room invite QR code" hidden></canvas>
-              <details class="tool-details" data-peer-invite-field>
-                <summary>View invite link</summary>
-                <input class="tool-control" data-peer-invite aria-label="Invite link" readonly>
-              </details>
-            </div>
-            <div class="peer-step" data-peer-manual hidden>
-              <h2 class="tool-pane-title" data-peer-manual-title></h2>
-              <label class="peer-check" data-peer-stun-field><input type="checkbox" data-peer-stun> Use STUN for different networks</label>
-              <div class="peer-actions" data-peer-offer-field>
-                <button type="button" class="tool-button tool-button-primary" data-peer-offer>Create offer</button>
-              </div>
-              <div data-peer-code-field hidden>
-                <label class="tool-label"><span data-peer-code-label>Offer from the other device</span>
-                  <textarea class="tool-control" data-peer-code rows="3" maxlength="90000" spellcheck="false"></textarea>
-                </label>
+              <div class="peer-step" data-peer-choose>
+                <h2 class="peer-stage-title" data-peer-choose-title>Pair two devices</h2>
+                <p class="tool-workspace-note" data-peer-method-note></p>
                 <div class="peer-actions">
-                  <button type="button" class="tool-button tool-button-primary" data-peer-answer>Answer offer</button>
-                  <button type="button" class="tool-button" data-peer-import-qr>Read QR image</button>
-                  <a class="tool-button peer-scan-link" href="${scannerUrl}" data-tools-navigation="?tools=qr" data-peer-scan-offer>Scan offer</a>
-                  <a class="tool-button peer-scan-link" href="${scannerUrl}" target="_blank" rel="noopener" data-peer-scan-answer hidden>Scan answer</a>
-                  <button type="button" class="tool-text-button" data-peer-return-offer hidden>Show offer again</button>
-                  <input data-peer-qr-file type="file" accept="image/*" hidden>
+                  <button type="button" class="tool-button tool-button-primary" data-peer-choose-create>Create room</button>
+                  <button type="button" class="tool-button" data-peer-choose-join>Join room</button>
                 </div>
               </div>
-              <div data-peer-local-code-field hidden>
-                <label class="tool-label"><span data-peer-local-label></span>
-                  <textarea class="tool-control" data-peer-local-code rows="3" readonly></textarea>
+              <form class="peer-step" data-peer-relay hidden>
+                <h2 class="tool-pane-title" data-peer-room-title></h2>
+                <p class="tool-workspace-note" data-peer-relay-note></p>
+                <label class="tool-label" data-peer-room-field>Invite link or room ID
+                  <input class="tool-control" type="text" data-peer-room maxlength="2048" placeholder="Paste an invite link or room ID" spellcheck="false">
+                </label>
+                <details class="tool-details peer-password" data-peer-password-options>
+                  <summary>Room password (optional)</summary>
+                  <label class="tool-label">Password
+                    <input class="tool-control" type="password" data-peer-password autocomplete="off" maxlength="128">
+                  </label>
+                  <p class="peer-password-strength" data-peer-password-strength hidden></p>
+                  <p class="tool-workspace-note" data-peer-password-hint></p>
+                </details>
+                <label class="peer-check" data-peer-lock-field hidden>
+                  <input type="checkbox" data-peer-lock>
+                  <span>Lock room after first peer joins<small>Enforced client-side only while this creator tab stays open.</small></span>
                 </label>
                 <div class="peer-actions">
-                  <button type="button" class="tool-button" data-peer-copy-code>Copy code</button>
-                  <button type="button" class="tool-button" data-peer-show-qr aria-expanded="false">Show QR</button>
-                  <button type="button" class="tool-button tool-button-primary" data-peer-enter-answer hidden>Enter answer</button>
+                  <button type="submit" class="tool-button tool-button-primary" data-peer-room-submit></button>
+                  <a class="tool-button peer-scan-link" href="${scannerUrl}" data-tools-navigation="?tools=qr" data-peer-scan-invite>Scan an invite QR</a>
                 </div>
-                <canvas data-peer-qr role="img" aria-label="QR pairing code" hidden></canvas>
+              </form>
+              <div class="peer-step" data-peer-invite-step hidden>
+                <details class="tool-details peer-invite-collapse" data-peer-invite-details open>
+                  <summary data-peer-invite-title>Invite the other device</summary>
+                  <p class="tool-workspace-note" data-peer-invite-note>Share the invite link or scan the QR code to join.</p>
+                  <label class="peer-check" data-peer-live-lock-field hidden>
+                    <input type="checkbox" data-peer-live-lock>
+                    <span>Lock room after first peer joins<small>Enforced client-side only while this creator tab stays open.</small></span>
+                  </label>
+                  <p class="peer-warning-box" data-peer-lock-banner hidden>Room is locked — new join attempts are rejected while this tab remains open.</p>
+                  <div class="peer-invite-row" data-peer-invite-row data-qr-hidden="true">
+                    <canvas data-peer-invite-qr role="img" aria-label="Room invite QR code" hidden></canvas>
+                    <div class="peer-invite-link-box">
+                      <p class="peer-invite-text" data-peer-invite aria-label="Invite link"></p>
+                      <div class="peer-actions">
+                        <button type="button" class="tool-button tool-button-primary" data-peer-copy-invite>Copy invite</button>
+                        <button type="button" class="tool-button" data-peer-invite-qr-button aria-expanded="false">Show QR code</button>
+                      </div>
+                    </div>
+                  </div>
+                </details>
               </div>
-            </div>
-          </section>
-          <section class="tool-pane" data-peer-transfer-step hidden>
-            <div class="peer-step" data-peer-send-fields>
-              <h2 class="tool-pane-title">Send files</h2>
-              <label class="tool-label">Files to send
-                <input class="tool-control" type="file" multiple data-peer-file>
-              </label>
-              <div class="peer-actions">
-                <button type="button" class="tool-button tool-button-primary" data-peer-send disabled>Send file</button>
+              <div class="peer-step" data-peer-manual hidden>
+                <h2 class="tool-pane-title" data-peer-manual-title></h2>
+                <p class="tool-workspace-note" data-peer-manual-note></p>
+                <label class="peer-check" data-peer-stun-field>
+                  <input type="checkbox" data-peer-stun>
+                  <span>Use STUN for different networks<small>Contacts a public STUN server only if checked.</small></span>
+                </label>
+                <div class="peer-actions" data-peer-offer-field>
+                  <button type="button" class="tool-button tool-button-primary" data-peer-offer>Create offer</button>
+                </div>
+                <div data-peer-code-field hidden>
+                  <label class="tool-label"><span data-peer-code-label>Offer from the other device</span>
+                    <textarea class="tool-control" data-peer-code rows="3" maxlength="90000" spellcheck="false"></textarea>
+                  </label>
+                  <div class="peer-actions">
+                    <button type="button" class="tool-button tool-button-primary" data-peer-answer>Answer offer</button>
+                    <button type="button" class="tool-button" data-peer-import-qr>Read QR image</button>
+                    <a class="tool-button peer-scan-link" href="${scannerUrl}" data-tools-navigation="?tools=qr" data-peer-scan-offer>Scan offer</a>
+                    <a class="tool-button peer-scan-link" href="${scannerUrl}" target="_blank" rel="noopener" data-peer-scan-answer hidden>Scan answer</a>
+                    <button type="button" class="tool-button" data-peer-return-offer hidden>Show offer again</button>
+                    <input data-peer-qr-file type="file" accept="image/*" hidden>
+                  </div>
+                </div>
+                <div data-peer-local-code-field hidden>
+                  <label class="tool-label"><span data-peer-local-label></span>
+                    <textarea class="tool-control" data-peer-local-code rows="3" readonly></textarea>
+                  </label>
+                  <div class="peer-actions">
+                    <button type="button" class="tool-button" data-peer-copy-code>Copy code</button>
+                    <button type="button" class="tool-button" data-peer-show-qr aria-expanded="false">Show QR code</button>
+                    <button type="button" class="tool-button tool-button-primary" data-peer-enter-answer hidden>Enter answer</button>
+                  </div>
+                  <canvas data-peer-qr role="img" aria-label="QR pairing code" hidden></canvas>
+                </div>
               </div>
-            </div>
-            <div class="peer-incoming" data-peer-incoming hidden>
-              <strong>Incoming file</strong>
-              <p data-peer-incoming-name></p>
-              <div class="peer-actions">
-                <button type="button" class="tool-button tool-button-primary" data-peer-accept>Accept file</button>
-                <button type="button" class="tool-button" data-peer-restart hidden>Start over</button>
-                <button type="button" class="tool-button" data-peer-reject>Decline</button>
+            </section>
+            <section class="tool-pane" data-peer-transfer-step hidden>
+              <div class="peer-step" data-peer-send-fields>
+                <div class="peer-send-head">
+                  <h2 class="tool-pane-title">Send files</h2>
+                  <label class="peer-recipient-bar" data-peer-recipient-bar hidden>
+                    <span>To</span>
+                    <select class="tool-control" data-peer-recipient aria-label="Recipient"></select>
+                  </label>
+                </div>
+                <p class="peer-warning-box" data-peer-broadcast-warn hidden></p>
+                <p class="peer-warning-box" data-peer-storage-warn hidden></p>
+                <div class="peer-dropzone" data-peer-dropzone tabindex="0" role="button" aria-label="Drop files here or choose files to send">
+                  <p>Drop files, paste images, or choose files</p>
+                  <button type="button" class="tool-button tool-button-primary peer-button-compact" data-peer-choose-files tabindex="-1">Choose files</button>
+                  <input type="file" multiple data-peer-file hidden>
+                </div>
               </div>
-            </div>
-            <div class="peer-transfer-feedback">
-              <progress data-peer-progress max="1" value="0" aria-label="Transfer progress" hidden></progress>
+              <div class="peer-incoming" data-peer-incoming hidden>
+                <strong>Incoming file</strong>
+                <p data-peer-incoming-name></p>
+                <div class="peer-actions">
+                  <button type="button" class="tool-button tool-button-primary peer-button-compact" data-peer-accept>Accept file</button>
+                  <button type="button" class="tool-button peer-button-compact" data-peer-restart hidden>Start over</button>
+                  <button type="button" class="tool-button peer-button-compact" data-peer-reject>Decline</button>
+                </div>
+              </div>
+              <p class="peer-error-box" data-peer-transfer-error role="alert" hidden></p>
               <p class="tool-status peer-status" data-peer-transfer role="status"></p>
-              <button type="button" class="tool-button peer-cancel" data-peer-cancel hidden>Cancel transfer</button>
-            </div>
-            <div class="peer-downloads" data-peer-downloads-box hidden>
-              <div class="peer-actions">
-                <button type="button" class="tool-button tool-button-primary" data-peer-download-all hidden>Download all</button>
+              <div class="peer-queue-header" data-peer-queue-header hidden>
+                <strong data-peer-queue-count>Transfers</strong>
+                <div class="peer-queue-bulk">
+                  <button type="button" class="tool-button tool-button-primary peer-button-compact" data-peer-download-all hidden>Download all</button>
+                  <button type="button" class="tool-button peer-button-compact" data-peer-clear-done hidden>Clear finished</button>
+                </div>
               </div>
-              <ul class="peer-download-list" data-peer-downloads></ul>
-            </div>
-          </section>
-          <section class="tool-pane peer-chat" data-peer-chat-step hidden>
-            <h2 class="tool-pane-title" data-peer-chat-title>Messages</h2>
-            <ol class="peer-chat-log" data-peer-chat-log role="log" aria-label="Messages" tabindex="0"></ol>
-            <form class="peer-chat-form" data-peer-chat-form>
-              <label class="sr-only" for="peer-chat-input">Message</label>
-              <input class="tool-control" id="peer-chat-input" data-peer-chat-input maxlength="1000" placeholder="Type a message">
-              <button type="submit" class="tool-button tool-button-primary" data-peer-chat-send disabled>Send</button>
-            </form>
-            <p class="tool-status peer-status" data-peer-chat-status role="status"></p>
-          </section>
+              <ul class="peer-queue" data-peer-queue aria-label="File transfer queue"></ul>
+            </section>
           </div>
-          <aside class="peer-diagram" aria-label="Connection status">
-            <div class="peer-device-map">
-              <span class="peer-device" data-peer-local-device><i></i><span>This device</span></span>
-              <span class="peer-device-line"></span>
-              <span class="peer-device" data-peer-remote-device><i></i><span>Other device</span></span>
-            </div>
-            <p class="peer-connection-label" data-peer-stage-label>Ready to pair</p>
-          </aside>
+          <div class="peer-stage-aside">
+            <aside class="peer-diagram" aria-label="Connection status">
+              <div class="peer-status-badge" data-peer-badge role="status" aria-live="polite"></div>
+              <div class="peer-diagram-nodes">
+                <div class="peer-node peer-node-local" data-peer-local-device>
+                  <span class="peer-device-icon" data-device="computer" aria-hidden="true"></span>
+                  <div class="peer-node-meta">
+                    <strong>This device</strong>
+                    <small>You</small>
+                  </div>
+                </div>
+                <span class="peer-link-line" aria-hidden="true"></span>
+                <div class="peer-peer-stack" data-peer-nodes></div>
+              </div>
+              <div class="peer-telemetry" data-peer-telemetry hidden></div>
+            </aside>
+            <section class="tool-pane peer-chat" data-peer-chat-step hidden>
+              <div class="peer-chat-header">
+                <h2 class="tool-pane-title" data-peer-chat-title>Messages</h2>
+                <button type="button" class="tool-button peer-button-compact" data-peer-chat-clear hidden>Clear history</button>
+              </div>
+              <ol class="peer-chat-log" data-peer-chat-log role="log" aria-label="Messages" tabindex="0">
+                <li class="peer-chat-empty" data-peer-chat-empty>No messages yet. Type below or paste text/images.</li>
+              </ol>
+              <form class="peer-chat-form" data-peer-chat-form>
+                <label class="sr-only" for="peer-chat-input">Message</label>
+                <input class="tool-control" id="peer-chat-input" data-peer-chat-input maxlength="1000" placeholder="Type a message">
+                <button type="submit" class="tool-button tool-button-primary peer-button-compact" data-peer-chat-send disabled>Send</button>
+              </form>
+              <p class="tool-status peer-status" data-peer-chat-status role="status"></p>
+            </section>
+          </div>
         </div>
-        <div class="tool-footer peer-feedback">
-          <p class="tool-status peer-status" data-peer-connection role="status"></p>
-          <p class="tool-status peer-status" data-peer-copy-status role="status"></p>
+        <div class="peer-footer-bar">
+          <p class="peer-privacy-line">Signaling goes through third-party relays in Quick and Group rooms (or manual codes with none); file data goes directly peer-to-peer, and peers can see each other's IP addresses.</p>
         </div>
       </section>`;
   }
@@ -171,11 +265,25 @@
   function mount(container) {
     const root = container.querySelector('.peer-share');
     const get = name => root.querySelector(`[data-peer-${name}]`);
-    const status = get('connection');
-    const copyStatus = get('copy-status');
+    const helpButton = get('help');
+    const helpPanel = get('help-panel');
     const transferStatus = get('transfer');
+    const transferError = get('transfer-error');
+    const alertBox = get('alert');
+    const alertHead = get('alert-head');
+    const alertDetail = get('alert-detail');
+    const alertActions = get('alert-actions');
+    const alertRetryButton = get('alert-retry');
+    const alertEditButton = get('alert-edit');
+    const alertManualButton = get('alert-manual');
+    const alertDismissButton = get('alert-dismiss');
     const invite = get('invite');
+    const inviteRow = get('invite-row');
+    const inviteDetails = get('invite-details');
     const password = get('password');
+    const passwordStrength = get('password-strength');
+    const lockInput = get('lock');
+    const liveLockInput = get('live-lock');
     const code = get('code');
     const localCode = get('local-code');
     const canvas = get('qr');
@@ -183,79 +291,140 @@
     const codeQrButton = get('show-qr');
     const inviteQrButton = get('invite-qr-button');
     const passwordOptions = get('password-options');
-    const progress = get('progress');
     const savePicker = typeof window.showSaveFilePicker === 'function';
     const params = window.readToolState();
     const roomInput = get('room');
-    const file = get('file');
+    const fileInput = get('file');
+    const dropzone = get('dropzone');
+    const recipientBar = get('recipient-bar');
+    const recipientSelect = get('recipient');
+    const broadcastWarn = get('broadcast-warn');
+    const storageWarn = get('storage-warn');
+    const queueList = get('queue');
+    const queueHeader = get('queue-header');
+    const queueCount = get('queue-count');
+    const downloadAllButton = get('download-all');
+    const clearDoneButton = get('clear-done');
     const chatInput = get('chat-input');
     const chatLog = get('chat-log');
+    const chatEmpty = get('chat-empty');
+    const chatClearButton = get('chat-clear');
     const chatStatus = get('chat-status');
-    const downloadsBox = get('downloads-box');
-    const downloadsList = get('downloads');
-    const downloadAllButton = get('download-all');
+    const badge = get('badge');
+    const localDevice = get('local-device');
+    const nodesStack = get('nodes');
+    const telemetryBox = get('telemetry');
     const events = new AbortController();
     const options = { signal: events.signal };
     const deviceType = localDeviceType();
-    const localDevice = get('local-device');
-    const remoteDevice = get('remote-device');
+
+    const peers = new Map();
     const pausedIncoming = new Map();
     const autoConsentedIds = new Set();
-    const downloads = [];
+    const pendingOffers = [];
+    const queueItems = [];
+    const chatMessages = [];
+    const copyTimers = new Map();
+    let pausedSendItems = [];
+
     let connection;
-    let transfer;
+    let pendingClosePromise = Promise.resolve();
     let transferApi;
     let storageApi;
     let openReceiveStorage;
-    let incoming;
-    let incomingBatch;
-    let batchAutoAccept = false;
-    let sendBatch;
-    let pausedSendBatch;
-    let lastRelaySession;
+    let activeOffer = null;
+    let lastRelaySession = null;
     let reconnectTimer;
+    let hiddenAt = 0;
     let wakeLock;
     let wakeLockPending = false;
     let session = 0;
     let offerSeq = 0;
-    let connected = false;
-    let chatReady = false;
-    let sendingChat = false;
-    let members = 0;
+    let qidSeq = 0;
+    let phase = 'ready';
+    let failedReason = '';
+    let lastErrorCode = '';
+    let roomLocked = false;
     let pairing = false;
     let pending = false;
     let manualStage = '';
+    let manualFeedback = '';
     let enteringAnswer = false;
     let answerChannel;
+    let sendingChat = false;
+    let qrCollapsedOnConnect = false;
+
     const sharedOffer = params.get('offer') ?? '';
     const prefilledOffer = manualOffer.test(sharedOffer) ? sharedOffer : '';
-    let mode = prefilledOffer ? 'manual' : params.get('broadcast') === '1' ? 'broadcast' : 'relay';
-    const prefilledRoom = roomPattern.test(params.get('room') || '') ? params.get('room') : '';
-    let intent = prefilledRoom || prefilledOffer ? 'join' : '';
-    roomInput.value = prefilledRoom;
-    code.value = prefilledOffer;
+    const sharedRoom = params.get('room') ?? '';
+    const prefilledRoom = roomPattern.test(sharedRoom) ? sharedRoom : '';
+    const prefilledGroup = params.get('group') === '1' || params.get('broadcast') === '1' || prefilledRoom.startsWith('g');
+    let mode = prefilledOffer ? 'manual' : prefilledGroup ? 'group' : 'relay';
+    let intent = prefilledOffer || prefilledRoom ? 'join' : '';
 
-    function showDevice(element, side, type) {
-      element.dataset.device = type;
-      element.querySelector('span').textContent = `${side} ${deviceLabels[type]}`;
+    if (prefilledOffer) code.value = prefilledOffer;
+    if (prefilledRoom) roomInput.value = prefilledRoom;
+    localDevice.querySelector('.peer-device-icon').dataset.device = deviceType;
+
+    function resetCopyButtons() {
+      for (const [button, timer] of copyTimers) {
+        clearTimeout(timer);
+        if (button.dataset.copyLabel) button.textContent = button.dataset.copyLabel;
+        button.classList.remove('copied');
+      }
+      copyTimers.clear();
     }
 
-    showDevice(localDevice, 'This', deviceType);
-    showDevice(remoteDevice, 'Other', 'unknown');
+    async function copyText(text, button, element) {
+      if (!button.dataset.copyLabel) button.dataset.copyLabel = button.textContent;
+      const originalLabel = button.dataset.copyLabel;
+      const prevTimer = copyTimers.get(button);
+      if (prevTimer) clearTimeout(prevTimer);
+      try {
+        await navigator.clipboard.writeText(text);
+        if (events.signal.aborted || !button.isConnected) return;
+        button.textContent = 'Copied!';
+        button.classList.add('copied');
+      } catch {
+        if (element && typeof element.select === 'function') {
+          element.focus();
+          element.select();
+        } else if (element) {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
+        if (events.signal.aborted || !button.isConnected) return;
+        button.classList.remove('copied');
+        button.textContent = 'Copy manually';
+      }
+      const timer = setTimeout(() => {
+        copyTimers.delete(button);
+        if (!events.signal.aborted && button.isConnected) {
+          button.textContent = originalLabel;
+          button.classList.remove('copied');
+        }
+      }, 2000);
+      copyTimers.set(button, timer);
+    }
 
-    function updateChatButton() {
-      get('chat-send').disabled = !chatReady || sendingChat || !chatInput.value.trim();
+    function hasActiveTransfers() {
+      for (const peer of peers.values()) {
+        if (peer.transfer?.busy || peer.sendQueue.length > 0) return true;
+      }
+      return false;
     }
 
     function syncWakeLock() {
-      const wantLock = !events.signal.aborted && document.visibilityState === 'visible' &&
-        Boolean(transfer?.busy || sendBatch);
-      if (wantLock) {
-        if (wakeLock || wakeLockPending || typeof navigator.wakeLock?.request !== 'function') return;
+      const needLock = hasActiveTransfers() && document.visibilityState === 'visible';
+      if (needLock) {
+        if (wakeLock || wakeLockPending || !navigator.wakeLock?.request) return;
         wakeLockPending = true;
         navigator.wakeLock.request('screen').then(sentinel => {
           wakeLockPending = false;
-          if (events.signal.aborted || document.visibilityState !== 'visible' || !(transfer?.busy || sendBatch)) {
+          if (events.signal.aborted || document.visibilityState !== 'visible' || !hasActiveTransfers()) {
             void sentinel.release().catch(() => {});
             return;
           }
@@ -273,83 +442,475 @@
       }
     }
 
-    function appendMessage(from, text) {
-      if (!text.trim()) return;
-      const item = document.createElement('li');
-      const name = document.createElement('strong');
-      const message = document.createElement('p');
-      name.textContent = from;
-      message.textContent = text;
-      item.append(name, message);
-      if (from === 'You') item.classList.add('is-own');
-      chatLog.append(item);
-      if (chatLog.childElementCount > 100) chatLog.firstElementChild.remove();
-      chatLog.scrollTop = chatLog.scrollHeight;
+    function updateStorageWarning() {
+      const hasOpfs = Boolean(navigator.storage?.getDirectory);
+      if (!savePicker && !hasOpfs) {
+        storageWarn.hidden = false;
+        storageWarn.textContent = 'Large-file disk streaming (OPFS) is unavailable here; incoming files are limited to 256 MiB in memory.';
+      } else {
+        storageWarn.hidden = true;
+        storageWarn.textContent = '';
+      }
     }
 
-    function addDownload(entry) {
-      const row = document.createElement('li');
-      const label = document.createElement('span');
-      const button = document.createElement('button');
-      const item = { ...entry, started: false };
-      label.textContent = `${entry.name} (${formatBytes(entry.blob.size)})`;
-      button.type = 'button';
-      button.className = 'tool-button';
-      button.textContent = 'Download';
-      button.addEventListener('click', () => {
-        window.downloadToolBlob(item.blob, item.name);
-        item.started = true;
-      }, options);
-      row.append(label, button);
-      downloadsList.append(row);
-      downloads.push(item);
-      downloadsBox.hidden = false;
-      downloadAllButton.hidden = downloads.length < 2;
+    function renderBadge() {
+      const count = peers.size;
+      let nextPhase = phase;
+      let label = 'Ready to pair';
+      if (count > 0) {
+        nextPhase = 'connected';
+        label = count === 1 ? '1 connected' : `${count} connected`;
+      } else if (phase === 'failed') {
+        label = failedReason || 'Connection failed';
+      } else if (phase === 'reconnecting') {
+        label = 'Reconnecting…';
+      } else if (pairing || phase === 'waiting') {
+        nextPhase = 'waiting';
+        label = 'Waiting for peers';
+      } else {
+        nextPhase = 'ready';
+      }
+      root.dataset.peerPhase = nextPhase;
+      root.dataset.peerTransferring = String(hasActiveTransfers());
+      badge.innerHTML = `${phaseIcons[nextPhase] || phaseIcons.ready}<span></span>`;
+      badge.querySelector('span').textContent = label;
+    }
+
+    function renderDiagramNodes() {
+      nodesStack.replaceChildren();
+      if (peers.size === 0) {
+        const node = document.createElement('div');
+        node.className = 'peer-node';
+        node.dataset.nodeState = phase === 'failed' ? 'failed' : pairing ? 'waiting' : 'ready';
+        const icon = document.createElement('span');
+        icon.className = 'peer-device-icon';
+        icon.dataset.device = 'unknown';
+        icon.setAttribute('aria-hidden', 'true');
+        const meta = document.createElement('div');
+        meta.className = 'peer-node-meta';
+        const title = document.createElement('strong');
+        title.textContent = mode === 'group' ? 'Group peers (up to 3)' : 'Other device';
+        const sub = document.createElement('small');
+        sub.textContent = phase === 'failed' ? 'Failed' : phase === 'reconnecting' ? 'Reconnecting…' : pairing ? 'Waiting…' : 'Not paired';
+        meta.append(title, sub);
+        node.append(icon, meta);
+        nodesStack.append(node);
+        return;
+      }
+      for (const peer of peers.values()) {
+        const node = document.createElement('div');
+        node.className = 'peer-node';
+        node.dataset.nodeState = 'connected';
+        const icon = document.createElement('span');
+        icon.className = 'peer-device-icon';
+        icon.dataset.device = peer.deviceType || 'unknown';
+        icon.setAttribute('aria-hidden', 'true');
+        const meta = document.createElement('div');
+        meta.className = 'peer-node-meta';
+        const title = document.createElement('strong');
+        title.textContent = peer.label;
+        const sub = document.createElement('small');
+        const typeLabel = deviceLabels[peer.deviceType] || 'Device';
+        const busy = peer.transfer?.busy ? ' • transferring' : '';
+        sub.textContent = `${typeLabel} • Connected${busy}`;
+        meta.append(title, sub);
+        node.append(icon, meta);
+        nodesStack.append(node);
+      }
+    }
+
+    function renderTelemetry() {
+      const entries = [...peers.values()];
+      if (!entries.length && !roomLocked) {
+        telemetryBox.hidden = true;
+        telemetryBox.replaceChildren();
+        return;
+      }
+      telemetryBox.hidden = false;
+      telemetryBox.replaceChildren();
+      for (const peer of entries) {
+        const row = document.createElement('div');
+        row.className = 'peer-telemetry-row';
+        const who = document.createElement('span');
+        who.textContent = entries.length > 1 ? peer.label : 'Link';
+        const qual = document.createElement('span');
+        if (peer.quality?.kind === 'relayed') {
+          qual.className = 'peer-telemetry-warn';
+          qual.textContent = `Relayed (${peer.quality.detail || 'TURN'})`;
+        } else if (peer.quality?.kind === 'direct') {
+          qual.textContent = `Direct P2P (${peer.quality.detail || 'ICE'})`;
+        } else {
+          qual.textContent = 'Measuring route…';
+        }
+        row.append(who, qual);
+        telemetryBox.append(row);
+
+        if (peer.quality?.kind === 'relayed') {
+          const warn = document.createElement('p');
+          warn.className = 'peer-telemetry-note peer-telemetry-warn';
+          warn.textContent = 'Direct connection blocked; traffic is relayed via TURN.';
+          telemetryBox.append(warn);
+        }
+
+        if (peer.sas) {
+          const sasRow = document.createElement('p');
+          sasRow.className = 'peer-telemetry-note';
+          sasRow.textContent = entries.length > 1
+            ? `${peer.label} SAS: ${peer.sas}`
+            : `Verify code: ${peer.sas}`;
+          telemetryBox.append(sasRow);
+        }
+      }
+      if (entries.some(p => p.sas)) {
+        const explain = document.createElement('p');
+        explain.className = 'peer-telemetry-note';
+        explain.textContent = 'Compare these 4 words out-of-band to confirm DTLS keys match with no tampering.';
+        telemetryBox.append(explain);
+      }
+      if (roomLocked) {
+        const lockNote = document.createElement('p');
+        lockNote.className = 'peer-telemetry-note';
+        lockNote.textContent = 'Room locked locally while this creator tab stays open.';
+        telemetryBox.append(lockNote);
+      }
+    }
+
+    function refreshRecipientSelect() {
+      const previous = recipientSelect.value;
+      recipientSelect.replaceChildren();
+      const connectedPeers = [...peers.values()].filter(p => p.transfer);
+      if (connectedPeers.length <= 1 || mode !== 'group') {
+        recipientBar.hidden = true;
+        broadcastWarn.hidden = true;
+        return;
+      }
+      recipientBar.hidden = false;
+      for (const peer of connectedPeers) {
+        const opt = document.createElement('option');
+        opt.value = peer.id;
+        opt.textContent = `${peer.label} (${deviceLabels[peer.deviceType] || 'Device'})`;
+        recipientSelect.append(opt);
+      }
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = `All connected devices (${connectedPeers.length})`;
+      recipientSelect.append(allOpt);
+      if ([...recipientSelect.options].some(o => o.value === previous)) {
+        recipientSelect.value = previous;
+      } else {
+        recipientSelect.value = connectedPeers[0].id;
+      }
+      updateBroadcastWarning();
+    }
+
+    function updateBroadcastWarning() {
+      const targetAll = mode === 'group' && recipientSelect.value === 'all' && peers.size > 1;
+      if (!targetAll) {
+        broadcastWarn.hidden = true;
+        broadcastWarn.textContent = '';
+        return;
+      }
+      const activeTotal = queueItems
+        .filter(q => q.direction === 'send' && (q.status === 'queued' || q.status === 'waiting' || q.status === 'transferring'))
+        .reduce((sum, q) => sum + (q.size || 0), 0);
+      if (activeTotal >= largeBroadcastThreshold || peers.size >= 2) {
+        broadcastWarn.hidden = false;
+        broadcastWarn.textContent = activeTotal >= largeBroadcastThreshold
+          ? `Sending to all ${peers.size} devices multiplies upload bandwidth (${peers.size}× each file). Prefer one recipient for large files.`
+          : `Sending to all ${peers.size} connected devices sends a separate copy to each peer.`;
+      } else {
+        broadcastWarn.hidden = true;
+      }
+    }
+
+    function updateChatScrollButton() {
+      const ready = [...peers.values()].some(p => p.chatReady);
+      get('chat-send').disabled = !ready || sendingChat || !chatInput.value.trim();
+      chatClearButton.hidden = chatMessages.length === 0;
+    }
+
+    function appendMessage(from, text, timestamp = new Date()) {
+      if (!text.trim()) return;
+      const wasAtBottom = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight <= 32;
+      chatEmpty.hidden = true;
+      const item = document.createElement('li');
+      item.className = 'peer-chat-bubble';
+      if (from === 'You') item.classList.add('is-own');
+      const meta = document.createElement('div');
+      meta.className = 'peer-chat-bubble-meta';
+      const sender = document.createElement('strong');
+      sender.textContent = from;
+      const time = document.createElement('time');
+      time.dateTime = timestamp.toISOString();
+      time.textContent = formatTime(timestamp);
+      meta.append(sender, time);
+      const body = document.createElement('p');
+      body.textContent = text;
+      item.append(meta, body);
+      chatLog.append(item);
+      chatMessages.push(item);
+      while (chatMessages.length > 120) {
+        const oldest = chatMessages.shift();
+        oldest?.remove();
+      }
+      if (wasAtBottom) chatLog.scrollTop = chatLog.scrollHeight;
+      chatClearButton.hidden = false;
+    }
+
+    function clearChatHistory() {
+      for (const el of chatMessages) el.remove();
+      chatMessages.length = 0;
+      chatEmpty.hidden = false;
+      chatClearButton.hidden = true;
+      chatStatus.textContent = '';
+    }
+
+    function updateQueueHeader() {
+      const total = queueItems.length;
+      const downloadableCount = queueItems.filter(q => q.direction === 'receive' && q.status === 'done' && q.blob).length;
+      const finishedCount = queueItems.filter(q => q.status === 'done' || q.status === 'cancelled' || q.status === 'failed').length;
+      queueHeader.hidden = total === 0;
+      queueCount.textContent = `Transfers (${total})`;
+      downloadAllButton.hidden = downloadableCount < 2;
+      clearDoneButton.hidden = finishedCount === 0;
+    }
+
+    function renderQueueItem(item) {
+      if (!item.el) {
+        const li = document.createElement('li');
+        li.className = 'peer-queue-item';
+        const row = document.createElement('div');
+        row.className = 'peer-queue-row';
+        const info = document.createElement('div');
+        info.className = 'peer-queue-info';
+        const nameEl = document.createElement('strong');
+        const dirEl = document.createElement('span');
+        dirEl.className = 'peer-queue-meta';
+        info.append(nameEl, dirEl);
+        const controls = document.createElement('div');
+        controls.className = 'peer-queue-controls';
+        const integrity = document.createElement('span');
+        integrity.className = 'peer-integrity';
+        integrity.hidden = true;
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'tool-button peer-button-compact peer-cancel';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', () => cancelQueueItem(item), options);
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'tool-button peer-button-compact';
+        retryBtn.textContent = 'Retry';
+        retryBtn.addEventListener('click', () => retryQueueItem(item), options);
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'tool-button tool-button-primary peer-button-compact';
+        dlBtn.textContent = 'Download';
+        dlBtn.addEventListener('click', () => {
+          if (!item.blob) return;
+          window.downloadToolBlob(item.blob, item.name);
+          item.startedDownload = true;
+          renderQueueItem(item);
+        }, options);
+        controls.append(integrity, cancelBtn, retryBtn, dlBtn);
+        row.append(info, controls);
+        const prog = document.createElement('progress');
+        prog.max = 1;
+        prog.value = 0;
+        const meta = document.createElement('div');
+        meta.className = 'peer-queue-meta';
+        li.append(row, prog, meta);
+        queueList.append(li);
+        item.el = { li, nameEl, dirEl, prog, meta, integrity, cancelBtn, retryBtn, dlBtn };
+      }
+
+      const { nameEl, dirEl, prog, meta, integrity, cancelBtn, retryBtn, dlBtn } = item.el;
+      nameEl.textContent = item.name;
+      const arrow = item.direction === 'send' ? '→' : '←';
+      const stateLabel = item.status === 'done'
+        ? (item.direction === 'send' ? 'Sent' : item.startedDownload ? 'Downloaded' : 'Ready')
+        : '';
+      dirEl.textContent = `${arrow} ${item.peerLabel} • ${formatBytes(item.size)}${stateLabel ? ` • ${stateLabel}` : ''}`;
+
+      const showProgress = item.status === 'transferring' || item.status === 'paused' || item.status === 'waiting';
+      prog.hidden = !showProgress;
+      prog.value = item.size ? Math.min(1, item.bytes / item.size) : (item.status === 'done' ? 1 : 0);
+
+      const parts = [];
+      if (item.status === 'queued') parts.push('Queued');
+      else if (item.status === 'waiting') parts.push('Waiting for receiver approval…');
+      else if (item.status === 'transferring') {
+        parts.push(`${formatBytes(item.bytes)} / ${formatBytes(item.size)}`);
+        if (item.speedBps > 0) parts.push(`${formatBytes(item.speedBps)}/s`);
+        const eta = formatEta(item.etaSec);
+        if (eta) parts.push(eta);
+      } else if (item.status === 'paused') {
+        parts.push(`Paused at ${formatBytes(item.bytes)} — will resume on reconnect`);
+      } else if (item.status === 'cancelled') {
+        parts.push('Cancelled');
+      } else if (item.status === 'failed') {
+        parts.push(`Failed: ${item.error || 'Connection lost'}`);
+      }
+      meta.textContent = parts.join(' • ');
+      meta.hidden = parts.length === 0;
+
+      if (item.status === 'done' && item.verified !== null) {
+        integrity.hidden = false;
+        integrity.dataset.verified = String(Boolean(item.verified));
+        const shortHash = item.sha256 ? item.sha256.slice(0, 8) : '';
+        integrity.textContent = item.verified
+          ? `✓ SHA-256${shortHash ? ` (${shortHash})` : ''}`
+          : `✕ SHA-256 mismatch`;
+        if (item.sha256) integrity.title = `SHA-256: ${item.sha256}`;
+      } else {
+        integrity.hidden = true;
+      }
+
+      cancelBtn.hidden = !(item.status === 'queued' || item.status === 'waiting' || item.status === 'transferring');
+      retryBtn.hidden = !(item.direction === 'send' && (item.status === 'failed' || item.status === 'cancelled'));
+      dlBtn.hidden = !(item.direction === 'receive' && item.status === 'done' && item.blob);
+
+      updateQueueHeader();
+    }
+
+    function clearFinishedQueue() {
+      for (let i = queueItems.length - 1; i >= 0; i -= 1) {
+        const item = queueItems[i];
+        if (item.status !== 'done' && item.status !== 'cancelled' && item.status !== 'failed') continue;
+        if (item.direction === 'receive' && item.storage) {
+          if (item.startedDownload) item.storage.release?.();
+          else void item.storage.discard?.();
+        }
+        item.el?.li?.remove();
+        queueItems.splice(i, 1);
+      }
+      updateQueueHeader();
+      drawState();
     }
 
     function discardAllDownloads() {
-      for (const item of downloads) {
-        if (item.started) item.storage?.release?.();
-        else void item.storage?.discard?.();
+      for (const item of queueItems) {
+        if (item.direction === 'receive' && item.storage) {
+          if (item.startedDownload) item.storage.release?.();
+          else void item.storage.discard?.();
+        }
+        item.el?.li?.remove();
       }
-      downloads.length = 0;
-      downloadsList.replaceChildren();
-      downloadsBox.hidden = true;
-      downloadAllButton.hidden = true;
+      queueItems.length = 0;
+      updateQueueHeader();
+    }
+
+    function drawQrToCanvas(image, text) {
+      const qr = window.qrcodegen.QrCode.encodeText(text, window.qrcodegen.QrCode.Ecc.LOW);
+      const scale = 4;
+      image.width = image.height = (qr.size + 8) * scale;
+      const context = image.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, image.width, image.height);
+      context.fillStyle = '#000';
+      for (let y = 0; y < qr.size; y += 1) {
+        for (let x = 0; x < qr.size; x += 1) {
+          if (qr.getModule(x, y)) context.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+        }
+      }
+    }
+
+    function showQr(button, image, show) {
+      image.hidden = !show;
+      button.setAttribute('aria-expanded', String(show));
+      button.textContent = show ? 'Hide QR code' : 'Show QR code';
+      if (image === inviteQr) inviteRow.dataset.qrHidden = String(!show);
+    }
+
+    function showAlert({ title, detail, level = 'error', code: alertCode = '', canRetry = false, canEdit = false, canManual = false, canDismiss = false }) {
+      lastErrorCode = alertCode;
+      alertBox.hidden = false;
+      alertBox.dataset.level = level;
+      const icon = level === 'warning' ? phaseIcons.waiting : phaseIcons.failed;
+      alertHead.innerHTML = `${icon}<span></span>`;
+      alertHead.querySelector('span').textContent = title;
+      alertDetail.textContent = detail;
+      alertRetryButton.hidden = !canRetry;
+      alertEditButton.hidden = !canEdit;
+      alertManualButton.hidden = !canManual;
+      alertDismissButton.hidden = !canDismiss;
+      alertActions.hidden = !canRetry && !canEdit && !canManual && !canDismiss;
+      if (peers.size === 0 && level === 'error') {
+        phase = 'failed';
+        failedReason = title;
+      }
+      drawState();
+    }
+
+    function clearAlert() {
+      alertBox.hidden = true;
+      alertDetail.textContent = '';
+      alertActions.hidden = true;
+      failedReason = '';
+      lastErrorCode = '';
     }
 
     function drawState() {
-      const broadcast = mode === 'broadcast';
+      const group = mode === 'group';
       const relay = mode !== 'manual';
       const creating = intent === 'create';
+      const connected = peers.size > 0;
       const enterCode = (!pairing && intent === 'join') || (manualStage === 'offer' && enteringAnswer);
-      const showInvite = relay && creating && pairing && Boolean(invite.value);
-      const selectedFiles = [...file.files];
-      const selectedTotal = selectedFiles.reduce((sum, item) => sum + item.size, 0);
-      root.dataset.peerPhase = connected ? 'connected' : pairing ? 'pairing' : 'idle';
-      get('stage-label').textContent = connected ? 'Connected' : pairing ? 'Waiting for peers' : 'Ready to pair';
-      get('method-note').textContent = broadcast ? 'Invite up to seven other devices and send a message to everyone connected.'
-        : relay ? 'Share a room link or scan an invite QR to connect.'
-          : 'Exchange an offer and answer to connect without a relay.';
+      const showInvite = relay && creating && pairing && Boolean(invite.textContent);
+      const showJoining = relay && !creating && pairing && !connected && phase !== 'failed';
+      const methodExplanation = group
+        ? 'Group room: invite 2 to 4 devices into a WebRTC mesh for shared chat and targeted file sending.'
+        : relay
+          ? 'Quick room: connect two devices with an invite link or QR through public Nostr relays.'
+          : 'Manual pairing: exchange connection codes by text or QR with no signaling server.';
+
       root.querySelectorAll('[data-peer-mode]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.peerMode === mode));
       });
       get('modes').hidden = Boolean(intent);
       get('back').hidden = !intent || pairing;
-      get('setup').hidden = (connected && !(broadcast && showInvite)) ||
-        (relay && pairing && !showInvite) || manualStage === 'finished';
+      get('setup').hidden = (connected && !(group && showInvite && peers.size < 3 && !roomLocked)) ||
+        (relay && pairing && !showInvite && !showJoining) || manualStage === 'finished';
+      get('joining').hidden = !showJoining;
+      if (showJoining) {
+        get('joining-title').textContent = phase === 'reconnecting'
+          ? 'Reconnecting to room…'
+          : (group ? 'Joining group room…' : 'Joining room…');
+        get('joining-note').textContent = 'Waiting for the host device to accept your connection via public Nostr relays.';
+        const r = roomInput.value.trim();
+        get('joining-room').textContent = r ? `Room ID: ${r.length > 16 ? `${r.slice(0, 8)}…${r.slice(-8)}` : r}` : '';
+      }
       get('choose').hidden = Boolean(intent);
+      get('choose-title').textContent = group ? 'Group room (2–4 devices)'
+        : relay ? 'Pair two devices' : 'Manual pairing';
+      get('method-note').textContent = methodExplanation;
       get('choose-create').textContent = relay ? 'Create room' : 'Create offer';
       get('choose-join').textContent = relay ? 'Join room' : 'Join with an offer';
       get('relay').hidden = !relay || !intent || pairing;
-      get('room-title').textContent = creating ? 'Create an invite' : 'Join a room';
+      get('room-title').textContent = creating
+        ? (group ? 'Create a group room' : 'Create an invite')
+        : (group ? 'Join a group room' : 'Join a room');
+      get('relay-note').textContent = (!creating && passwordOptions.open && !password.value && prefilledRoom && params.get('protected') === '1')
+        ? 'Enter the room password, then join.'
+        : methodExplanation;
       get('room-field').hidden = creating;
       get('room-submit').textContent = creating ? 'Create invite' : 'Join room';
       get('scan-invite').hidden = creating;
-      get('password-hint').textContent = creating ? 'If you set a password, share it separately.' : 'Enter a password if the sender set one.';
+      get('lock-field').hidden = !creating;
+      get('live-lock-field').hidden = !showInvite || !creating;
+      get('lock-banner').hidden = !roomLocked;
+      get('password-hint').textContent = creating
+        ? 'Encrypts handshake messages locally. Never stored or put in the invite link; share separately.'
+        : 'Enter the room password if the creator set one.';
       get('invite-step').hidden = !showInvite;
-      get('invite-title').textContent = broadcast ? 'Invite devices to this room' : 'Invite the other device';
+      get('invite-title').textContent = group
+        ? (connected ? `Invite more devices (${peers.size + 1}/4 in room)` : 'Invite devices to this group (up to 4)')
+        : 'Invite the other device';
+      get('invite-note').textContent = group
+        ? 'Anyone with this link can join up to 4 devices unless locked or password-protected.'
+        : 'Open the invite link or scan its QR code on the other device.';
       get('manual').hidden = relay || !intent;
+      get('manual-note').textContent = manualFeedback || methodExplanation;
       get('disconnect').hidden = !pairing;
       get('disconnect').textContent = relay ? 'Leave room' : connected ? 'Disconnect' : 'Cancel pairing';
       get('stun-field').hidden = pairing;
@@ -370,64 +931,298 @@
         : manualStage === 'offer' ? 'Share the offer'
         : creating ? 'Create a pairing offer' : 'Join with a pairing offer';
       code.disabled = pending;
-      get('transfer-step').hidden = broadcast || (!connected && !downloads.length && !transferStatus.textContent);
-      get('send-fields').hidden = !connected || Boolean(transfer?.busy || sendBatch);
-      get('send').disabled = !selectedFiles.length;
-      get('send').textContent = selectedFiles.length > 1
-        ? `Send ${selectedFiles.length} files (${formatBytes(selectedTotal)})`
-        : 'Send file';
-      get('cancel').hidden = !transfer?.canCancel;
-      get('chat-step').hidden = !connected && !chatLog.childElementCount;
-      get('chat-title').textContent = broadcast ? 'Room messages' : 'Messages';
-      chatInput.placeholder = !chatReady ? 'Waiting for chat to connect…'
-        : broadcast ? 'Message everyone in the room' : 'Type a message';
+
+      get('transfer-step').hidden = !connected && queueItems.length === 0 && !transferStatus.textContent && !transferError.textContent;
+      get('send-fields').hidden = !connected;
+      get('chat-step').hidden = !connected && chatMessages.length === 0;
+      get('chat-title').textContent = group ? 'Group messages' : 'Messages';
+      const chatReady = [...peers.values()].some(p => p.chatReady);
+      chatInput.placeholder = !chatReady ? 'Waiting for chat channel…'
+        : group ? 'Message everyone in the group' : 'Type a message';
       chatInput.disabled = !chatReady;
-      if (broadcast) {
-        remoteDevice.dataset.device = 'unknown';
-        remoteDevice.querySelector('span').textContent = members ? `${members} connected` : 'Room devices';
-      } else if (remoteDevice.dataset.device === 'unknown') {
-        showDevice(remoteDevice, 'Other', 'unknown');
+
+      updateStorageWarning();
+      refreshRecipientSelect();
+      updateChatScrollButton();
+      renderBadge();
+      renderDiagramNodes();
+      renderTelemetry();
+    }
+
+    function showNextOffer() {
+      if (activeOffer || !pendingOffers.length) {
+        if (!activeOffer) get('incoming').hidden = true;
+        return;
       }
-      updateChatButton();
+      const next = pendingOffers[0];
+      activeOffer = next;
+      const peer = peers.get(next.peerId);
+      const who = peer ? peer.label : 'Peer';
+      const resumeNote = next.partialOffset > 0 ? ` (${formatBytes(next.partialOffset)} already saved)` : '';
+      get('incoming-name').textContent = next.batch?.total > 1
+        ? `${who} wants to send ${next.batch.total} files (${formatBytes(next.batch.totalSize)}), starting with ${next.name} (${formatBytes(next.size)})${resumeNote}`
+        : `${who} wants to send ${next.name} (${formatBytes(next.size)})${resumeNote}`;
+      get('accept').disabled = false;
+      get('restart').disabled = false;
+      get('reject').disabled = false;
+      get('restart').hidden = next.partialOffset === 0;
+      get('accept').textContent = next.batch?.total > 1 ? 'Accept all'
+        : next.partialOffset > 0 ? 'Resume file'
+        : savePicker ? 'Choose save location' : 'Accept file';
+      get('incoming').hidden = false;
     }
 
-    function showQr(button, image, show) {
-      image.hidden = !show;
-      button.setAttribute('aria-expanded', String(show));
-      button.textContent = show ? 'Hide QR code' : 'Show QR code';
+    function pumpPeerQueue(peerState) {
+      if (!peerState?.transfer || peerState.transfer.busy || !peerState.sendQueue.length) return;
+      const item = peerState.sendQueue.shift();
+      peerState.activeSendItem = item;
+      item.status = 'waiting';
+      item.error = '';
+      renderQueueItem(item);
+      syncWakeLock();
+      renderDiagramNodes();
+      const batch = item.batch || null;
+      void peerState.transfer.offer(item.file, { batch, autoResume: Boolean(item.autoResume) });
     }
 
-    function reset(message = '', keepIntent = false, preserveRecovery = false) {
+    function queueFilesForPeers(filesList) {
+      const list = [...filesList].filter(Boolean);
+      const connectedPeers = [...peers.values()].filter(p => p.transfer);
+      if (!list.length || !connectedPeers.length) return;
+      let targets = connectedPeers;
+      if (mode === 'group' && connectedPeers.length > 1 && recipientSelect.value !== 'all') {
+        const chosen = peers.get(recipientSelect.value);
+        if (chosen?.transfer) targets = [chosen];
+      }
+      const totalSize = list.reduce((sum, f) => sum + f.size, 0);
+      transferError.hidden = true;
+      transferError.textContent = '';
+
+      for (const peer of targets) {
+        list.forEach((f, idx) => {
+          const item = {
+            qid: ++qidSeq,
+            direction: 'send',
+            file: f,
+            name: f.name || `file-${qidSeq}`,
+            size: f.size,
+            peerId: peer.id,
+            peerLabel: peer.label,
+            status: 'queued',
+            bytes: 0,
+            speedBps: 0,
+            etaSec: null,
+            lastTick: 0,
+            lastBytes: 0,
+            verified: null,
+            sha256: '',
+            error: '',
+            autoResume: false,
+            batch: list.length > 1 ? { index: idx + 1, total: list.length, totalSize } : null,
+            el: null
+          };
+          queueItems.push(item);
+          peer.sendQueue.push(item);
+          renderQueueItem(item);
+        });
+        pumpPeerQueue(peer);
+      }
+      updateBroadcastWarning();
+      syncWakeLock();
+      drawState();
+    }
+
+    function cancelQueueItem(item) {
+      const peer = peers.get(item.peerId);
+      if (item.status === 'queued' && peer) {
+        const idx = peer.sendQueue.indexOf(item);
+        if (idx >= 0) peer.sendQueue.splice(idx, 1);
+        item.status = 'cancelled';
+        renderQueueItem(item);
+        syncWakeLock();
+        drawState();
+        return;
+      }
+      if (peer && (peer.activeSendItem === item || peer.activeReceiveItem === item)) {
+        void peer.transfer?.cancel();
+      }
+    }
+
+    function retryQueueItem(item) {
+      if (item.direction !== 'send' || !item.file) return;
+      let target = peers.get(item.peerId);
+      if (!target?.transfer && mode !== 'group') {
+        target = [...peers.values()].find(p => p.transfer);
+      }
+      if (!target?.transfer) {
+        transferError.hidden = false;
+        transferError.textContent = `${item.peerLabel} is not connected yet. Reconnect to retry ${item.name}.`;
+        return;
+      }
+      item.peerId = target.id;
+      item.peerLabel = target.label;
+      item.status = 'queued';
+      item.error = '';
+      item.autoResume = true;
+      item.speedBps = 0;
+      item.etaSec = null;
+      item.lastTick = 0;
+      target.sendQueue.push(item);
+      renderQueueItem(item);
+      pumpPeerQueue(target);
+      drawState();
+    }
+
+    async function acceptIncoming(offerObj, { forceRestart = false, preferStaging = false } = {}) {
+      const peer = peers.get(offerObj.peerId);
+      if (!peer?.transfer) return;
+      const currentTransfer = peer.transfer;
+      const acceptButton = get('accept');
+      const restartButton = get('restart');
+      acceptButton.disabled = true;
+      restartButton.disabled = true;
+      get('reject').disabled = true;
+
+      const offset = forceRestart ? 0 : offerObj.partialOffset || 0;
+      const chunks = forceRestart ? null : offerObj.partialChunks || null;
+      if (forceRestart && offerObj.id) pausedIncoming.delete(offerObj.id);
+      if (offerObj.batch?.total > 1) peer.batchAutoAccept = true;
+      if (offerObj.id) autoConsentedIds.add(offerObj.id);
+
+      let writer = null;
+      let tailHash = '';
+      let prefixFile = null;
+      try {
+        transferStatus.textContent = offset > 0 ? `Preparing to resume ${offerObj.name}…` : `Preparing to receive ${offerObj.name}…`;
+        if (offset > 0) {
+          if (chunks) {
+            tailHash = await transferApi.sliceDigest(new Blob(chunks), offset);
+          } else if (offerObj.id) {
+            const diskPartial = await storageApi.findPartialReceive(offerObj.id, offerObj.size);
+            if (diskPartial) {
+              prefixFile = diskPartial.file;
+              tailHash = await transferApi.sliceDigest(diskPartial.file, offset);
+            }
+          }
+        }
+        if (!(offset > 0 && chunks)) {
+          writer = await openReceiveStorage({
+            name: offerObj.name,
+            size: offerObj.size,
+            id: offerObj.id,
+            offset,
+            preferStaging: preferStaging || Boolean(offerObj.batch?.total > 1) || offset > 0
+          }, transferApi.memoryLimit);
+        }
+        if (peer.transfer !== currentTransfer) {
+          if (writer) await writer.abort().catch(() => {});
+          return;
+        }
+        const qItem = {
+          qid: ++qidSeq,
+          direction: 'receive',
+          name: offerObj.name,
+          size: offerObj.size,
+          peerId: peer.id,
+          peerLabel: peer.label,
+          status: 'transferring',
+          bytes: offset,
+          speedBps: 0,
+          etaSec: null,
+          lastTick: performance.now(),
+          lastBytes: offset,
+          verified: null,
+          sha256: '',
+          error: '',
+          blob: null,
+          storage: null,
+          startedDownload: false,
+          el: null
+        };
+        queueItems.push(qItem);
+        peer.activeReceiveItem = qItem;
+        renderQueueItem(qItem);
+
+        const idx = pendingOffers.indexOf(offerObj);
+        if (idx >= 0) pendingOffers.splice(idx, 1);
+        if (activeOffer === offerObj) activeOffer = null;
+        showNextOffer();
+
+        await currentTransfer.accept(writer, { offset, tailHash, chunks, prefixFile });
+        syncWakeLock();
+        drawState();
+      } catch (error) {
+        if (peer.transfer === currentTransfer) {
+          if (error.name === 'AbortError') {
+            peer.batchAutoAccept = false;
+            transferStatus.textContent = 'Save cancelled. Accept again to pick a location.';
+          } else {
+            transferError.hidden = false;
+            transferError.textContent = error.message;
+          }
+          acceptButton.disabled = false;
+          restartButton.disabled = false;
+          get('reject').disabled = false;
+        }
+      }
+    }
+
+    function reset(message = '', keepIntent = false, preserveRecovery = false, failedState = false) {
       session += 1;
       clearTimeout(reconnectTimer);
       reconnectTimer = undefined;
-      transfer?.close({ preserve: preserveRecovery });
-      connection?.close();
+      hiddenAt = 0;
+      for (const peer of peers.values()) {
+        peer.transfer?.close({ preserve: preserveRecovery });
+        if (preserveRecovery && peer.activeSendItem) {
+          pausedSendItems.push(peer.activeSendItem);
+          peer.activeSendItem.status = 'paused';
+          renderQueueItem(peer.activeSendItem);
+        }
+        if (preserveRecovery && peer.sendQueue.length) {
+          for (const queued of peer.sendQueue) {
+            queued.status = 'paused';
+            renderQueueItem(queued);
+            pausedSendItems.push(queued);
+          }
+        }
+      }
+      peers.clear();
+      pendingOffers.length = 0;
+      activeOffer = null;
+      const closePromise = connection?.close
+        ? Promise.resolve(connection.close()).catch(() => {})
+        : pendingClosePromise;
+      pendingClosePromise = closePromise;
       answerChannel?.close();
       answerChannel = undefined;
-      transfer = undefined;
       connection = undefined;
-      incoming = undefined;
-      incomingBatch = null;
+
       if (!preserveRecovery) {
-        sendBatch = null;
-        pausedSendBatch = null;
-        batchAutoAccept = false;
+        pausedSendItems = [];
         pausedIncoming.clear();
         autoConsentedIds.clear();
         lastRelaySession = null;
+        roomLocked = false;
+        lockInput.checked = false;
+        liveLockInput.checked = false;
+        discardAllDownloads();
+        clearChatHistory();
+        transferStatus.textContent = '';
+        transferError.hidden = true;
+        transferError.textContent = '';
       }
+
       pairing = false;
       pending = false;
-      connected = false;
-      chatReady = false;
       sendingChat = false;
-      members = 0;
+      qrCollapsedOnConnect = false;
+      phase = failedState ? 'failed' : 'ready';
+      if (!failedState) clearAlert();
       chatInput.value = '';
-      chatLog.replaceChildren();
       chatStatus.textContent = '';
-      showDevice(remoteDevice, 'Other', 'unknown');
       manualStage = '';
+      manualFeedback = '';
       enteringAnswer = false;
       if (!keepIntent) {
         intent = '';
@@ -436,18 +1231,30 @@
         passwordOptions.open = false;
       }
       password.value = '';
-      invite.value = '';
+      passwordStrength.hidden = true;
+      invite.textContent = '';
       localCode.value = '';
-      copyStatus.textContent = '';
-      status.textContent = message;
+      resetCopyButtons();
       get('incoming').hidden = true;
       get('restart').hidden = true;
       get('reject').disabled = false;
-      get('invite-field').open = false;
       showQr(codeQrButton, canvas, false);
       showQr(inviteQrButton, inviteQr, false);
+      inviteDetails.open = true;
       syncWakeLock();
-      drawState();
+      if (failedState && message) {
+        showAlert({
+          title: failedReason || (mode === 'manual' ? 'Pairing failed' : 'Connection failed'),
+          detail: message,
+          level: 'error',
+          canRetry: mode !== 'manual' && Boolean(lastRelaySession),
+          canEdit: mode !== 'manual',
+          canManual: mode !== 'manual'
+        });
+      } else {
+        drawState();
+      }
+      return closePromise;
     }
 
     async function libraries() {
@@ -458,207 +1265,145 @@
       return transport;
     }
 
-    function startNextSend(autoResume = false) {
-      if (!transfer || !sendBatch || sendBatch.index >= sendBatch.total) return;
-      const currentFile = sendBatch.files[sendBatch.index];
-      const batch = sendBatch.total > 1
-        ? { index: sendBatch.index + 1, total: sendBatch.total, totalSize: sendBatch.totalSize }
-        : null;
-      progress.hidden = true;
-      transferStatus.textContent = batch
-        ? `${autoResume ? 'Resuming' : 'Waiting for receiver'} (${batch.index} of ${batch.total}: ${currentFile.name})…`
-        : autoResume ? `Resuming ${currentFile.name}…` : 'Waiting for the receiver to accept…';
-      void transfer.offer(currentFile, { batch, autoResume });
-      syncWakeLock();
-      drawState();
-    }
-
-    async function acceptIncoming(item, { forceRestart = false, preferStaging = false } = {}) {
-      if (!incoming || incoming !== item || !transfer) return;
-      const current = transfer;
-      const acceptButton = get('accept');
-      const restartButton = get('restart');
-      acceptButton.disabled = true;
-      restartButton.disabled = true;
-      get('reject').disabled = true;
-      const offset = forceRestart ? 0 : item.partialOffset || 0;
-      const chunks = forceRestart ? null : item.partialChunks || null;
-      if (forceRestart && item.id) pausedIncoming.delete(item.id);
-      if (item.batch?.total > 1) batchAutoAccept = true;
-      if (item.id) autoConsentedIds.add(item.id);
-
-      let writer = null;
-      let tailHash = '';
-      try {
-        transferStatus.textContent = offset > 0 ? 'Preparing to resume…' : 'Preparing to receive…';
-        if (offset > 0) {
-          if (chunks) {
-            tailHash = await transferApi.sliceDigest(new Blob(chunks), offset);
-          } else if (item.id) {
-            const diskPartial = await storageApi.findPartialReceive(item.id, item.size);
-            if (diskPartial) tailHash = await transferApi.sliceDigest(diskPartial.file, offset);
-          }
-        }
-        if (!(offset > 0 && chunks)) {
-          writer = await openReceiveStorage({
-            name: item.name,
-            size: item.size,
-            id: item.id,
-            offset,
-            preferStaging: preferStaging || Boolean(item.batch?.total > 1) || offset > 0
-          }, transferApi.memoryLimit);
-        }
-        if (current !== transfer || incoming !== item) {
-          if (writer) await writer.abort().catch(() => {});
-          return;
-        }
-        incoming = undefined;
-        get('incoming').hidden = true;
-        get('restart').hidden = true;
-        await current.accept(writer, { offset, tailHash, chunks });
-        syncWakeLock();
-      } catch (error) {
-        if (current === transfer) {
-          if (error.name === 'AbortError') {
-            batchAutoAccept = false;
-            transferStatus.textContent = '';
-          } else {
-            transferStatus.textContent = error.message;
-          }
-        }
-      } finally {
-        if (current === transfer) {
-          acceptButton.disabled = false;
-          restartButton.disabled = false;
-          get('reject').disabled = false;
-        }
+    function updateProgressMetrics(item, bytes, total) {
+      if (!item) return;
+      const now = performance.now();
+      if (!item.lastTick) {
+        item.lastTick = now;
+        item.lastBytes = bytes;
+      } else if (now - item.lastTick >= 300) {
+        const dt = (now - item.lastTick) / 1000;
+        const db = Math.max(0, bytes - item.lastBytes);
+        const instant = dt > 0 ? db / dt : 0;
+        item.speedBps = item.speedBps ? item.speedBps * 0.6 + instant * 0.4 : instant;
+        item.lastTick = now;
+        item.lastBytes = bytes;
+        const remaining = Math.max(0, total - bytes);
+        item.etaSec = item.speedBps > 0 ? Math.ceil(remaining / item.speedBps) : null;
       }
+      item.bytes = bytes;
+      item.status = 'transferring';
+      renderQueueItem(item);
     }
 
     function callbacks(ticket) {
       return {
         deviceType,
-        device(type) {
-          if (session === ticket) showDevice(remoteDevice, 'Other', type);
-        },
-        chatReady(ready = true) {
-          if (session !== ticket) return;
-          chatReady = ready;
-          drawState();
-        },
-        chat(text, from = 'Other device') {
-          if (session === ticket) appendMessage(from, text);
-        },
-        members(count) {
-          if (session !== ticket) return;
-          members = count;
-          connected = count > 0;
-          chatReady = connected;
-          status.textContent = connected ? `${count} other ${count === 1 ? 'device' : 'devices'} connected.`
-            : 'Waiting for devices to join.';
-          drawState();
-        },
-        open() {
+        peerOpen({ peerId, label, send }) {
           if (session !== ticket) return;
           clearTimeout(reconnectTimer);
           reconnectTimer = undefined;
-          connected = true;
-          status.textContent = 'Connected to one device.';
-          transfer = transferApi.createTransfer({
-            send: payload => connection.send(payload),
+          clearAlert();
+          const hadPeers = peers.size > 0;
+          const peerState = {
+            id: peerId,
+            label,
+            deviceType: 'unknown',
+            chatReady: false,
+            quality: null,
+            sas: '',
+            sendFn: send,
+            transfer: null,
+            sendQueue: [],
+            activeSendItem: null,
+            activeReceiveItem: null,
+            batchAutoAccept: false
+          };
+          peers.set(peerId, peerState);
+          if (!hadPeers && !qrCollapsedOnConnect) {
+            qrCollapsedOnConnect = true;
+            if (!inviteQr.hidden) showQr(inviteQrButton, inviteQr, false);
+            inviteDetails.open = false;
+          }
+
+          peerState.transfer = transferApi.createTransfer({
+            send,
             update(message) {
-              const prefix = sendBatch?.total > 1
-                ? `File ${sendBatch.index + 1} of ${sendBatch.total} · `
-                : incomingBatch?.total > 1
-                  ? `File ${incomingBatch.index} of ${incomingBatch.total} · `
-                  : '';
-              transferStatus.textContent = `${prefix}${message}`;
-              progress.hidden = false;
+              transferStatus.textContent = `${peerState.label}: ${message}`;
               syncWakeLock();
-              drawState();
+              renderDiagramNodes();
             },
             async offer(name, size, meta = {}) {
               const { id = '', batch = null, autoResume = false } = meta;
               const offerTicket = ++offerSeq;
-              incomingBatch = batch;
               const memPartial = id ? pausedIncoming.get(id) : null;
               const diskPartial = (!memPartial && id && storageApi?.findPartialReceive)
                 ? await storageApi.findPartialReceive(id, size)
                 : null;
-              if (session !== ticket || offerSeq !== offerTicket || !transfer) return;
+              if (session !== ticket || !peers.has(peerId)) return;
               const partialOffset = memPartial ? memPartial.received : (diskPartial ? diskPartial.offset : 0);
               const partialChunks = memPartial?.chunks || null;
-              const item = { name, size, id, batch, partialOffset, partialChunks };
-              incoming = item;
-              if (batchAutoAccept || (autoResume && id && autoConsentedIds.has(id))) {
-                await acceptIncoming(item, {
+              const offerObj = {
+                peerId,
+                offerTicket,
+                name,
+                size,
+                id,
+                batch,
+                autoResume,
+                partialOffset,
+                partialChunks
+              };
+              if (peerState.batchAutoAccept || (autoResume && id && autoConsentedIds.has(id))) {
+                await acceptIncoming(offerObj, {
                   forceRestart: false,
-                  preferStaging: batchAutoAccept || partialOffset > 0
+                  preferStaging: peerState.batchAutoAccept || partialOffset > 0
                 });
                 return;
               }
-              progress.hidden = true;
-              const resumeNote = partialOffset > 0 ? ` (${formatBytes(partialOffset)} already saved)` : '';
-              get('incoming-name').textContent = batch?.total > 1
-                ? `${batch.total} files · ${formatBytes(batch.totalSize)} (starting with ${name} · ${formatBytes(size)})${resumeNote}`
-                : `${name} · ${formatBytes(size)}${resumeNote}`;
-              get('accept').disabled = false;
-              get('restart').disabled = false;
-              get('restart').hidden = partialOffset === 0;
-              get('accept').textContent = batch?.total > 1 ? 'Accept all'
-                : partialOffset > 0 ? 'Resume file'
-                : savePicker ? 'Choose save location' : 'Accept file';
-              get('incoming').hidden = false;
-              transferStatus.textContent = '';
+              pendingOffers.push(offerObj);
+              showNextOffer();
               drawState();
             },
             progress(bytes, total) {
-              progress.hidden = false;
-              progress.value = total ? bytes / total : 1;
-              const prefix = sendBatch?.total > 1
-                ? `File ${sendBatch.index + 1} of ${sendBatch.total} · `
-                : incomingBatch?.total > 1
-                  ? `File ${incomingBatch.index} of ${incomingBatch.total} · `
-                  : '';
-              transferStatus.textContent = `${prefix}${formatBytes(bytes)} of ${formatBytes(total)}`;
+              const activeItem = peerState.activeSendItem || peerState.activeReceiveItem;
+              updateProgressMetrics(activeItem, bytes, total);
+              renderBadge();
             },
-            done(message, blob, name, storage, completedId) {
-              if (sendBatch) {
-                if (message.startsWith('Sent ')) {
-                  sendBatch.index += 1;
-                  if (sendBatch.index < sendBatch.total) {
-                    startNextSend(false);
-                    return;
-                  }
-                  const count = sendBatch.total;
-                  sendBatch = null;
-                  pausedSendBatch = null;
-                  file.value = '';
-                  progress.hidden = true;
-                  transferStatus.textContent = count > 1 ? `Sent ${count} files.` : message;
-                  syncWakeLock();
-                  drawState();
-                  return;
-                }
-                sendBatch = null;
-                pausedSendBatch = null;
-              }
-              if (name) {
+            done(message, blob, name, storage, completedId, integrity = {}) {
+              const sendItem = peerState.activeSendItem;
+              const recvItem = peerState.activeReceiveItem;
+              if (sendItem && message.startsWith('Sent ')) {
+                sendItem.status = 'done';
+                sendItem.bytes = sendItem.size;
+                sendItem.verified = typeof integrity.verified === 'boolean' ? integrity.verified : true;
+                sendItem.sha256 = integrity.sha256 || '';
+                peerState.activeSendItem = null;
+                renderQueueItem(sendItem);
+                transferStatus.textContent = `${peerState.label}: ${message}`;
+                pumpPeerQueue(peerState);
+              } else if (sendItem) {
+                sendItem.status = message.includes('declined') ? 'failed' : 'cancelled';
+                sendItem.error = message.includes('declined') ? 'Declined by receiver' : '';
+                peerState.activeSendItem = null;
+                renderQueueItem(sendItem);
+                transferStatus.textContent = `${peerState.label}: ${message}`;
+                pumpPeerQueue(peerState);
+              } else if (recvItem && name) {
                 if (completedId) {
                   pausedIncoming.delete(completedId);
                   autoConsentedIds.delete(completedId);
                 }
-                if (blob) addDownload({ blob, name, storage });
-                if (incomingBatch && incomingBatch.index >= incomingBatch.total) {
-                  batchAutoAccept = false;
-                  incomingBatch = null;
-                }
+                recvItem.status = 'done';
+                recvItem.bytes = recvItem.size;
+                recvItem.blob = blob || null;
+                recvItem.storage = storage || null;
+                recvItem.verified = typeof integrity.verified === 'boolean' ? integrity.verified : null;
+                recvItem.sha256 = integrity.sha256 || '';
+                peerState.activeReceiveItem = null;
+                renderQueueItem(recvItem);
+                transferStatus.textContent = integrity.verified === false
+                  ? `${name}: SHA-256 verification failed — do not trust this file.`
+                  : `${peerState.label}: ${message}`;
+              } else if (recvItem) {
+                recvItem.status = 'cancelled';
+                peerState.activeReceiveItem = null;
+                renderQueueItem(recvItem);
+                peerState.batchAutoAccept = false;
+                transferStatus.textContent = message;
               } else {
-                batchAutoAccept = false;
-                incomingBatch = null;
+                transferStatus.textContent = message;
               }
-              progress.hidden = true;
-              transferStatus.textContent = message;
               syncWakeLock();
               drawState();
             },
@@ -666,135 +1411,329 @@
               if (partial?.id) pausedIncoming.set(partial.id, partial);
             },
             failed(error) {
-              if (sendBatch) {
-                pausedSendBatch = sendBatch;
-                sendBatch = null;
+              const item = peerState.activeSendItem || peerState.activeReceiveItem;
+              if (item) {
+                item.status = 'failed';
+                item.error = error.message;
+                if (item.direction === 'send') pausedSendItems.push(item);
+                renderQueueItem(item);
               }
-              batchAutoAccept = false;
-              progress.hidden = true;
-              transferStatus.textContent = error.message;
+              peerState.activeSendItem = null;
+              peerState.activeReceiveItem = null;
+              peerState.batchAutoAccept = false;
+              transferError.hidden = false;
+              transferError.textContent = `${peerState.label}: ${error.message}`;
               syncWakeLock();
-              if (mode === 'relay' && lastRelaySession) {
-                reset('Connection interrupted. Reconnect or wait to resume…', true, true);
-                reconnectTimer = setTimeout(() => {
-                  if (!events.signal.aborted && !connected && lastRelaySession) void rejoinRelay(lastRelaySession);
-                }, 1500);
-              } else {
-                reset('Disconnected. Pair again to retry.', false, true);
-              }
+              drawState();
             }
           });
-          if (pausedSendBatch) {
-            sendBatch = pausedSendBatch;
-            pausedSendBatch = null;
-            startNextSend(true);
+
+          if (pausedSendItems.length) {
+            const toResume = pausedSendItems.filter(q => q.peerId === peerId || mode !== 'group');
+            pausedSendItems = pausedSendItems.filter(q => !toResume.includes(q));
+            for (const q of toResume) {
+              q.peerId = peerId;
+              q.peerLabel = label;
+              q.autoResume = true;
+              q.status = 'queued';
+              q.error = '';
+              renderQueueItem(q);
+              peerState.sendQueue.push(q);
+            }
+            pumpPeerQueue(peerState);
           }
+
           drawState();
         },
-        message(data) { if (session === ticket) transfer?.receive(data); },
-        close(message) {
-          if (session !== ticket) return;
-          if (sendBatch) {
-            pausedSendBatch = sendBatch;
-            sendBatch = null;
-          }
-          if (transfer?.busy) transferStatus.textContent = 'Transfer paused.';
-          reset(message, mode === 'relay' && Boolean(lastRelaySession), mode === 'relay' && Boolean(lastRelaySession));
+        peerMessage(peerId, data) {
+          if (session === ticket) peers.get(peerId)?.transfer?.receive(data);
         },
-        interrupted() {
+        peerDevice(peerId, type) {
           if (session !== ticket) return;
-          if (sendBatch) {
-            pausedSendBatch = sendBatch;
-            sendBatch = null;
+          const peer = peers.get(peerId);
+          if (peer) {
+            peer.deviceType = type;
+            renderDiagramNodes();
+            refreshRecipientSelect();
           }
-          if (transfer?.busy) {
-            transferStatus.textContent = 'Transfer paused. It will resume automatically when reconnected.';
+        },
+        peerChatReady(peerId, ready) {
+          if (session !== ticket) return;
+          const peer = peers.get(peerId);
+          if (peer) {
+            peer.chatReady = Boolean(ready);
+            drawState();
           }
-          transfer?.close({ preserve: true });
-          transfer = undefined;
-          incoming = undefined;
-          batchAutoAccept = false;
-          connected = false;
-          chatReady = false;
-          showDevice(remoteDevice, 'Other', 'unknown');
-          get('incoming').hidden = true;
-          get('restart').hidden = true;
-          get('reject').disabled = false;
-          status.textContent = 'Connection lost. This room is still open for the other device to rejoin.';
+        },
+        peerChat(peerId, text) {
+          if (session !== ticket) return;
+          const label = peers.get(peerId)?.label || 'Peer';
+          appendMessage(label, text);
+        },
+        peerQuality(peerId, quality) {
+          if (session !== ticket) return;
+          const peer = peers.get(peerId);
+          if (peer) {
+            peer.quality = quality;
+            renderTelemetry();
+          }
+        },
+        peerSas(peerId, sas) {
+          if (session !== ticket) return;
+          const peer = peers.get(peerId);
+          if (peer) {
+            peer.sas = sas;
+            renderTelemetry();
+          }
+        },
+        peerLeave(peerId, label, reason) {
+          if (session !== ticket) return;
+          const peer = peers.get(peerId);
+          if (!peer) return;
+          if (peer.activeSendItem) {
+            peer.activeSendItem.status = 'paused';
+            pausedSendItems.push(peer.activeSendItem);
+            renderQueueItem(peer.activeSendItem);
+          }
+          for (const queued of peer.sendQueue) {
+            queued.status = 'paused';
+            pausedSendItems.push(queued);
+            renderQueueItem(queued);
+          }
+          if (peer.activeReceiveItem) {
+            peer.activeReceiveItem.status = 'paused';
+            renderQueueItem(peer.activeReceiveItem);
+          }
+          peer.transfer?.close({ preserve: true });
+          for (let i = pendingOffers.length - 1; i >= 0; i -= 1) {
+            if (pendingOffers[i].peerId === peerId) {
+              if (activeOffer === pendingOffers[i]) activeOffer = null;
+              pendingOffers.splice(i, 1);
+            }
+          }
+          showNextOffer();
+          peers.delete(peerId);
+
+          if (peers.size === 0 && mode === 'manual') {
+            reset(`${label} ${reason === 'failed' ? 'lost connection' : 'disconnected'}. Pair again to retry.`, false, true, reason === 'failed');
+            return;
+          }
+          if (peers.size === 0) phase = reason === 'failed' ? 'reconnecting' : 'waiting';
           syncWakeLock();
           drawState();
         },
-        notice(message) { if (session === ticket && !connected) status.textContent = message; }
+        roomLocked(nextLocked) {
+          if (session !== ticket) return;
+          roomLocked = Boolean(nextLocked);
+          liveLockInput.checked = roomLocked;
+          drawState();
+        },
+        close(message) {
+          if (session !== ticket) return;
+          const keepRelay = mode !== 'manual' && Boolean(lastRelaySession);
+          reset(message, keepRelay, keepRelay, true);
+        },
+        notice(message, meta = {}) {
+          if (session !== ticket) return;
+          const codeName = meta.code || '';
+          const level = meta.level || (peers.size > 0 ? 'warning' : 'error');
+          if (codeName === 'room-full') {
+            showAlert({
+              title: 'Room is full',
+              detail: message,
+              level,
+              code: codeName,
+              canRetry: level === 'error' && Boolean(lastRelaySession),
+              canEdit: level === 'error',
+              canDismiss: level === 'warning'
+            });
+            return;
+          }
+          if (codeName === 'room-locked') {
+            showAlert({
+              title: level === 'error' ? 'Room is locked' : 'Blocked join attempt',
+              detail: message,
+              level,
+              code: codeName,
+              canRetry: level === 'error' && Boolean(lastRelaySession),
+              canEdit: level === 'error',
+              canDismiss: level === 'warning'
+            });
+            return;
+          }
+          if (codeName === 'decrypt-failed') {
+            showAlert({
+              title: level === 'warning' ? 'Blocked handshake' : 'Wrong room password',
+              detail: message,
+              level,
+              code: codeName,
+              canEdit: peers.size === 0,
+              canDismiss: level === 'warning'
+            });
+            return;
+          }
+          if (codeName === 'relay-failed') {
+            showAlert({
+              title: peers.size > 0 ? 'Signaling relays unavailable' : 'Public relays unavailable',
+              detail: message,
+              level,
+              code: codeName,
+              canRetry: peers.size === 0 && Boolean(lastRelaySession),
+              canEdit: peers.size === 0,
+              canManual: peers.size === 0,
+              canDismiss: level === 'warning'
+            });
+            return;
+          }
+          if (codeName === 'peer-connect-failed') {
+            showAlert({
+              title: peers.size > 0 ? 'Another device could not connect' : 'Direct connection failed',
+              detail: message,
+              level,
+              code: codeName,
+              canRetry: peers.size === 0 && Boolean(lastRelaySession),
+              canManual: peers.size === 0,
+              canDismiss: level === 'warning'
+            });
+            return;
+          }
+          if (level === 'error' || codeName === 'peer-error') {
+            showAlert({
+              title: 'Connection error',
+              detail: message,
+              level: 'error',
+              code: codeName,
+              canRetry: peers.size === 0 && Boolean(lastRelaySession),
+              canEdit: peers.size === 0,
+              canDismiss: peers.size > 0
+            });
+            return;
+          }
+          showAlert({
+            title: 'Connection notice',
+            detail: message,
+            level: 'warning',
+            code: codeName,
+            canDismiss: true
+          });
+        }
       };
     }
 
     function parseRoom() {
       const value = roomInput.value.trim();
-      if (roomPattern.test(value)) return { room: value, protectedRoom: value === prefilledRoom && params.get('protected') === '1' };
-      try {
-        const query = new URLSearchParams(new URL(value).hash.slice(1));
-        const room = query.get('room');
-        if (roomPattern.test(room || '')) return {
-          room, protectedRoom: query.get('protected') === '1', broadcast: query.get('broadcast') === '1'
+      if (roomPattern.test(value)) {
+        const prefixGroup = value.startsWith('g');
+        return {
+          room: value,
+          protectedRoom: value === prefilledRoom && params.get('protected') === '1',
+          ...(prefixGroup && { group: true })
         };
+      }
+      try {
+        const rawQuery = value.startsWith('#') ? value.slice(1)
+          : value.startsWith('room=') ? value
+          : new URL(value).hash.slice(1);
+        const query = new URLSearchParams(rawQuery);
+        const room = query.get('room');
+        if (roomPattern.test(room || '')) {
+          const isGroup = query.get('group') === '1' || query.get('broadcast') === '1' || room.startsWith('g');
+          return { room, protectedRoom: query.get('protected') === '1', group: isGroup };
+        }
       } catch {}
       throw new Error('Paste a valid invite link or room ID.');
     }
 
-    async function join(create) {
+    async function join(create, roomOverride = '') {
       if (pairing) return;
+      clearAlert();
       let room;
       try {
         if (create) {
-          room = window.crypto.randomUUID().replaceAll('-', '');
+          room = roomPattern.test(roomOverride)
+            ? roomOverride
+            : `${mode === 'group' ? 'g' : ''}${window.crypto.randomUUID().replaceAll('-', '')}`;
         } else {
           const parsed = parseRoom();
           room = parsed.room;
-          if (parsed.broadcast !== undefined) mode = parsed.broadcast ? 'broadcast' : 'relay';
+          if (parsed.group !== undefined) mode = parsed.group ? 'group' : 'relay';
           if (parsed.protectedRoom && !password.value) {
             passwordOptions.open = true;
             password.focus();
-            throw new Error('Enter the room password to join.');
+            showAlert({
+              title: 'Password required',
+              detail: 'Enter the room password to join this protected room.',
+              level: 'warning',
+              code: 'missing-password'
+            });
+            return;
           }
         }
       } catch (error) {
-        status.textContent = error.message;
+        showAlert({
+          title: 'Invalid invite or room ID',
+          detail: error.message,
+          level: 'error',
+          code: 'invalid-room'
+        });
+        roomInput.focus();
         return;
       }
       const ticket = ++session;
       pairing = true;
+      phase = 'waiting';
+      qrCollapsedOnConnect = false;
+      const lockOnJoin = create && lockInput.checked;
+      liveLockInput.checked = lockOnJoin;
       drawState();
-      status.textContent = 'Connecting to public relays…';
       const secret = password.value;
       password.value = '';
+      passwordStrength.hidden = true;
       try {
-        const { relayConnection, broadcastConnection } = await libraries();
+        const [{ relayConnection, groupConnection }] = await Promise.all([libraries(), pendingClosePromise]);
         if (session !== ticket) return;
-        const broadcast = mode === 'broadcast';
-        if (!broadcast) lastRelaySession = { room, secret };
-        const connect = broadcast ? broadcastConnection : relayConnection;
-        const next = await connect(callbacks(ticket), room, secret);
-        if (session !== ticket) { next.close(); return; }
+        const isGroup = mode === 'group';
+        lastRelaySession = { room, secret, group: isGroup, create: Boolean(create) };
+        const connect = isGroup ? groupConnection : relayConnection;
+        const next = await connect(callbacks(ticket), room, secret, { lockOnJoin });
+        if (session !== ticket) { void next.close(); return; }
         connection = next;
         roomInput.value = room;
         const link = new URL(inviteUrl);
-        link.hash = new URLSearchParams({ room, ...(secret && { protected: '1' }), ...(broadcast && { broadcast: '1' }) });
-        invite.value = link.href;
+        link.hash = new URLSearchParams({
+          room,
+          ...(secret && { protected: '1' }),
+          ...(isGroup && { group: '1' })
+        });
+        invite.textContent = link.href;
+        if (create) {
+          inviteDetails.open = true;
+          try {
+            drawQrToCanvas(inviteQr, invite.textContent);
+            showQr(inviteQrButton, inviteQr, true);
+          } catch {
+            showQr(inviteQrButton, inviteQr, false);
+          }
+        }
         drawState();
-        if (!connected) status.textContent = broadcast ? 'Waiting for devices to join.' : 'Waiting for the other device to join.';
       } catch (error) {
-        if (session === ticket) reset(error.message, true, Boolean(lastRelaySession));
+        if (session === ticket) reset(error.message, true, Boolean(lastRelaySession), true);
       }
     }
 
     async function rejoinRelay(saved) {
-      if (events.signal.aborted || connected || mode !== 'relay' || !saved) return;
-      reset('Reconnecting to room…', true, true);
-      mode = 'relay';
-      intent = 'join';
+      if (events.signal.aborted || peers.size > 0 || mode === 'manual' || !saved) return;
+      const closePromise = reset('Reconnecting to room…', true, true);
+      const ticket = session;
+      phase = 'reconnecting';
+      mode = saved.group ? 'group' : 'relay';
+      intent = saved.create ? 'create' : 'join';
       roomInput.value = saved.room;
       password.value = saved.secret;
-      await join(false);
+      drawState();
+      await closePromise;
+      if (events.signal.aborted || session !== ticket || peers.size > 0 || mode === 'manual') return;
+      await join(Boolean(saved.create), saved.room);
     }
 
     function showCode(value, type) {
@@ -805,12 +1744,14 @@
 
     async function pair(operation) {
       if (pending) return;
+      clearAlert();
       const continuing = operation === 'finish';
       const ticket = continuing ? session : ++session;
       pending = true;
       pairing = true;
+      phase = 'waiting';
+      manualFeedback = continuing ? 'Connecting to the other device…' : 'Preparing pairing code…';
       drawState();
-      status.textContent = continuing ? 'Connecting to the other device…' : 'Preparing pairing code…';
       try {
         if (!continuing) {
           const { manualConnection } = await libraries();
@@ -821,20 +1762,30 @@
         if (session !== ticket) return;
         if (continuing) {
           manualStage = 'finished';
+          manualFeedback = '';
           answerChannel?.close();
           answerChannel = undefined;
         } else {
           manualStage = operation;
           showCode(outgoing, operation);
           code.value = '';
+          manualFeedback = operation === 'offer'
+            ? 'Share this offer, then paste the answer here.'
+            : 'Waiting for the sender to finish pairing.';
         }
-        if (!connected) status.textContent = operation === 'offer'
-          ? 'Share this offer, then paste the answer here.'
-          : 'Waiting for the sender to finish pairing.';
       } catch (error) {
         if (session !== ticket) return;
-        if (continuing) status.textContent = error.message;
-        else reset(error.message, true);
+        if (continuing) {
+          manualFeedback = '';
+          showAlert({
+            title: 'Invalid answer code',
+            detail: error.message,
+            level: 'error',
+            code: 'invalid-answer'
+          });
+        } else {
+          reset(error.message, true, false, true);
+        }
       } finally {
         if (session === ticket) {
           pending = false;
@@ -845,28 +1796,85 @@
 
     document.addEventListener('visibilitychange', () => {
       syncWakeLock();
-      if (document.visibilityState !== 'visible' || connected || mode !== 'relay' || !lastRelaySession) return;
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        clearTimeout(reconnectTimer);
+        reconnectTimer = undefined;
+        return;
+      }
+      if (document.visibilityState !== 'visible') return;
+      const hiddenMs = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (peers.size > 0 || mode === 'manual' || !lastRelaySession || phase === 'failed') return;
+      const shouldRejoin = phase === 'reconnecting' || (!lastRelaySession.create && hiddenMs >= 20000);
+      if (!shouldRejoin) return;
       clearTimeout(reconnectTimer);
+      phase = 'reconnecting';
+      renderBadge();
       reconnectTimer = setTimeout(() => {
-        if (events.signal.aborted || connected || mode !== 'relay' || !lastRelaySession) return;
+        if (events.signal.aborted || peers.size > 0 || mode === 'manual' || !lastRelaySession || phase === 'failed') return;
         void rejoinRelay(lastRelaySession);
-      }, 2500);
+      }, 2000);
+    }, options);
+
+    root.addEventListener('paste', event => {
+      const files = [];
+      for (const item of event.clipboardData?.items || []) {
+        if (item.kind === 'file') {
+          const pasted = item.getAsFile();
+          if (pasted) {
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            const ext = pasted.type === 'image/jpeg' ? 'jpg' : pasted.type === 'image/webp' ? 'webp' : 'png';
+            const named = pasted.name && pasted.name !== 'image.png'
+              ? pasted
+              : new File([pasted], `pasted-${stamp}.${ext}`, { type: pasted.type || 'image/png' });
+            files.push(named);
+          }
+        }
+      }
+      if (files.length) {
+        event.preventDefault();
+        if (peers.size > 0) {
+          queueFilesForPeers(files);
+          transferStatus.textContent = `Queued ${files.length} pasted ${files.length === 1 ? 'image' : 'images'}.`;
+        } else {
+          transferError.hidden = false;
+          transferError.textContent = 'Connect to a device first before pasting images to send.';
+        }
+        return;
+      }
+      const text = event.clipboardData?.getData('text/plain');
+      if (text && peers.size > 0 && !event.target.closest('input, textarea, select')) {
+        if (!chatInput.disabled) {
+          event.preventDefault();
+          chatInput.value += text;
+          chatInput.focus();
+          updateChatScrollButton();
+        }
+      }
     }, options);
 
     root.querySelectorAll('[data-peer-mode]').forEach(button => button.addEventListener('click', () => {
       if (mode === button.dataset.peerMode) return;
-      if (transfer?.busy) transferStatus.textContent = 'Transfer interrupted.';
+      if (hasActiveTransfers()) transferStatus.textContent = 'Transfer interrupted.';
       reset();
       mode = button.dataset.peerMode;
       drawState();
     }, options));
+
     function choose(next) {
+      clearAlert();
       intent = next;
-      status.textContent = '';
       drawState();
       if (next === 'join') (mode === 'manual' ? code : roomInput).focus();
       else get(mode === 'manual' ? 'offer' : 'room-submit').focus();
     }
+
+    helpButton.addEventListener('click', () => {
+      const open = helpPanel.hidden;
+      helpPanel.hidden = !open;
+      helpButton.setAttribute('aria-expanded', String(open));
+    }, options);
 
     get('choose-create').addEventListener('click', () => choose('create'), options);
     get('choose-join').addEventListener('click', () => choose('join'), options);
@@ -874,20 +1882,92 @@
       reset();
       get('choose-create').focus();
     }, options);
+
+    alertRetryButton.addEventListener('click', () => {
+      if (!lastRelaySession) return;
+      const saved = lastRelaySession;
+      clearAlert();
+      void rejoinRelay(saved);
+    }, options);
+
+    alertEditButton.addEventListener('click', () => {
+      const savedRoom = roomInput.value;
+      const savedGroup = mode === 'group';
+      const savedIntent = intent || 'join';
+      const needsPassword = lastErrorCode === 'decrypt-failed' || lastErrorCode === 'missing-password';
+      reset('', true, false, false);
+      mode = savedGroup ? 'group' : 'relay';
+      intent = savedIntent;
+      roomInput.value = savedRoom;
+      if (needsPassword) passwordOptions.open = true;
+      drawState();
+      if (needsPassword) password.focus();
+      else if (intent === 'join') roomInput.focus();
+      else get('room-submit').focus();
+    }, options);
+
+    alertManualButton.addEventListener('click', () => {
+      reset();
+      mode = 'manual';
+      drawState();
+    }, options);
+
+    alertDismissButton.addEventListener('click', () => {
+      clearAlert();
+      drawState();
+    }, options);
+
     get('relay').addEventListener('submit', event => {
       event.preventDefault();
       void join(intent === 'create');
     }, options);
+
     roomInput.addEventListener('input', () => {
+      if (lastErrorCode === 'invalid-room') {
+        clearAlert();
+        phase = 'ready';
+        drawState();
+      }
       try {
-        if (parseRoom().protectedRoom) passwordOptions.open = true;
+        const parsed = parseRoom();
+        if (parsed.protectedRoom) passwordOptions.open = true;
       } catch {}
     }, options);
+
+    password.addEventListener('input', () => {
+      if (lastErrorCode === 'missing-password') {
+        clearAlert();
+        drawState();
+      }
+      if (intent !== 'create') {
+        passwordStrength.hidden = true;
+        return;
+      }
+      const res = evaluatePassword(password.value);
+      if (!res) {
+        passwordStrength.hidden = true;
+      } else {
+        passwordStrength.hidden = false;
+        passwordStrength.dataset.strength = res.level;
+        passwordStrength.textContent = res.label;
+      }
+    }, options);
+
+    liveLockInput.addEventListener('change', () => {
+      const next = liveLockInput.checked;
+      connection?.setLocked?.(next);
+      roomLocked = next && peers.size > 0;
+      drawState();
+    }, options);
+
     get('disconnect').addEventListener('click', () => {
-      if (transfer?.busy) transferStatus.textContent = 'Transfer interrupted.';
+      if (hasActiveTransfers()) transferStatus.textContent = 'Transfer ended.';
       reset();
     }, options);
-    get('copy-invite').addEventListener('click', () => window.copyToolText(invite.value, copyStatus, invite), options);
+
+    get('copy-invite').addEventListener('click', event => copyText(invite.textContent, event.currentTarget, invite), options);
+    get('copy-code').addEventListener('click', event => copyText(localCode.value, event.currentTarget, localCode), options);
+
     get('offer').addEventListener('click', () => pair('offer'), options);
     get('answer').addEventListener('click', () => pair(manualStage === 'offer' ? 'finish' : 'answer'), options);
     get('enter-answer').addEventListener('click', () => {
@@ -899,6 +1979,7 @@
       enteringAnswer = false;
       drawState();
     }, options);
+
     get('scan-answer').addEventListener('click', () => {
       if (manualStage !== 'offer') return;
       answerChannel?.close();
@@ -916,29 +1997,25 @@
       url.hash = new URLSearchParams({ handoff });
       get('scan-answer').href = url.href;
     }, options);
-    get('copy-code').addEventListener('click', () => window.copyToolText(localCode.value, copyStatus, localCode), options);
+
     function toggleQr(button, image, text) {
       if (!image.hidden) { showQr(button, image, false); return; }
       try {
-        const qr = window.qrcodegen.QrCode.encodeText(text, window.qrcodegen.QrCode.Ecc.LOW);
-        const scale = 4;
-        image.width = image.height = (qr.size + 8) * scale;
-        const context = image.getContext('2d');
-        context.fillStyle = '#fff';
-        context.fillRect(0, 0, image.width, image.height);
-        context.fillStyle = '#000';
-        for (let y = 0; y < qr.size; y += 1) {
-          for (let x = 0; x < qr.size; x += 1) {
-            if (qr.getModule(x, y)) context.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
-          }
-        }
+        drawQrToCanvas(image, text);
         showQr(button, image, true);
       } catch {
-        copyStatus.textContent = 'This code does not fit in a QR image. Use the copy button.';
+        showAlert({
+          title: 'QR code unavailable',
+          detail: 'This code does not fit in a QR image. Use the copy button.',
+          level: 'warning',
+          canDismiss: true
+        });
       }
     }
+
     codeQrButton.addEventListener('click', () => toggleQr(codeQrButton, canvas, localCode.value), options);
-    inviteQrButton.addEventListener('click', () => toggleQr(inviteQrButton, inviteQr, invite.value), options);
+    inviteQrButton.addEventListener('click', () => toggleQr(inviteQrButton, inviteQr, invite.textContent), options);
+
     const qrFile = get('qr-file');
     get('import-qr').addEventListener('click', () => qrFile.click(), options);
     qrFile.addEventListener('change', async () => {
@@ -961,114 +2038,147 @@
         const decoded = window.jsQR(pixels.data, pixels.width, pixels.height);
         if (!decoded?.data.startsWith('pf1-')) throw new Error('No pairing QR code was found in the image.');
         code.value = decoded.data;
-        status.textContent = 'Pairing code loaded.';
+        manualFeedback = 'Pairing code loaded.';
+        clearAlert();
+        drawState();
       } catch (error) {
-        if (session === ticket) status.textContent = error.message;
+        if (session === ticket) {
+          showAlert({
+            title: 'Could not read QR image',
+            detail: error.message,
+            level: 'error',
+            canDismiss: true
+          });
+        }
       } finally {
         bitmap?.close();
       }
     }, options);
 
-    file.addEventListener('change', drawState, options);
-    get('send').addEventListener('click', () => {
-      const selected = [...file.files];
-      if (!connected || transfer?.busy || sendBatch || !selected.length) return;
-      sendBatch = {
-        files: selected,
-        index: 0,
-        total: selected.length,
-        totalSize: selected.reduce((sum, item) => sum + item.size, 0)
-      };
-      pausedSendBatch = null;
-      startNextSend(false);
+    dropzone.addEventListener('click', () => fileInput.click(), options);
+    dropzone.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        fileInput.click();
+      }
     }, options);
+    dropzone.addEventListener('dragenter', event => {
+      event.preventDefault();
+      dropzone.dataset.dragActive = 'true';
+    }, options);
+    dropzone.addEventListener('dragover', event => {
+      event.preventDefault();
+      dropzone.dataset.dragActive = 'true';
+    }, options);
+    dropzone.addEventListener('dragleave', event => {
+      if (!dropzone.contains(event.relatedTarget)) dropzone.dataset.dragActive = 'false';
+    }, options);
+    dropzone.addEventListener('drop', event => {
+      event.preventDefault();
+      dropzone.dataset.dragActive = 'false';
+      if (event.dataTransfer?.files?.length) queueFilesForPeers(event.dataTransfer.files);
+    }, options);
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files?.length) queueFilesForPeers(fileInput.files);
+      fileInput.value = '';
+    }, options);
+    recipientSelect.addEventListener('change', updateBroadcastWarning, options);
+
     get('accept').addEventListener('click', () => {
-      if (incoming) void acceptIncoming(incoming, { forceRestart: false });
+      if (activeOffer) void acceptIncoming(activeOffer, { forceRestart: false });
     }, options);
     get('restart').addEventListener('click', () => {
-      if (incoming) void acceptIncoming(incoming, { forceRestart: true });
+      if (activeOffer) void acceptIncoming(activeOffer, { forceRestart: true });
     }, options);
     get('reject').addEventListener('click', () => {
-      if (incoming?.id) {
-        pausedIncoming.delete(incoming.id);
-        autoConsentedIds.delete(incoming.id);
+      if (!activeOffer) return;
+      const rejected = activeOffer;
+      const peer = peers.get(rejected.peerId);
+      if (rejected.id) {
+        pausedIncoming.delete(rejected.id);
+        autoConsentedIds.delete(rejected.id);
       }
-      incoming = undefined;
-      incomingBatch = null;
-      batchAutoAccept = false;
-      get('incoming').hidden = true;
-      get('restart').hidden = true;
-      void transfer?.reject();
-      transferStatus.textContent = 'File declined.';
+      const idx = pendingOffers.indexOf(rejected);
+      if (idx >= 0) pendingOffers.splice(idx, 1);
+      activeOffer = null;
+      if (peer) {
+        peer.batchAutoAccept = false;
+        void peer.transfer?.reject();
+      }
+      transferStatus.textContent = `Declined ${rejected.name}.`;
+      showNextOffer();
       drawState();
     }, options);
-    get('cancel').addEventListener('click', () => {
-      if (incoming?.id) pausedIncoming.delete(incoming.id);
-      sendBatch = null;
-      pausedSendBatch = null;
-      batchAutoAccept = false;
-      incomingBatch = null;
-      void transfer?.cancel();
-      syncWakeLock();
+
+    downloadAllButton.addEventListener('click', () => {
+      for (const item of queueItems) {
+        if (item.direction === 'receive' && item.status === 'done' && item.blob) {
+          window.downloadToolBlob(item.blob, item.name);
+          item.startedDownload = true;
+          renderQueueItem(item);
+        }
+      }
     }, options);
-    chatInput.addEventListener('input', updateChatButton, options);
+    clearDoneButton.addEventListener('click', clearFinishedQueue, options);
+
+    chatClearButton.addEventListener('click', clearChatHistory, options);
+    chatInput.addEventListener('input', updateChatScrollButton, options);
     get('chat-form').addEventListener('submit', async event => {
       event.preventDefault();
       const draft = chatInput.value;
       const text = draft.trim();
-      if (!text || !chatReady || sendingChat || !connection) return;
+      const readyCount = [...peers.values()].filter(p => p.chatReady).length;
+      if (!text || !readyCount || sendingChat || !connection) return;
       if (text.length > chatInput.maxLength) {
         chatStatus.textContent = `Messages can be up to ${chatInput.maxLength} characters.`;
         return;
       }
       const ticket = session;
       sendingChat = true;
-      updateChatButton();
+      updateChatScrollButton();
       chatStatus.textContent = '';
       try {
-        const targets = mode === 'broadcast' ? members : 1;
         const count = await connection.chat(text);
         if (ticket !== session) return;
         if (!count) throw new Error('No connected device received the message. Try again.');
         appendMessage('You', text);
         if (chatInput.value === draft) chatInput.value = '';
-        if (mode === 'broadcast') chatStatus.textContent = count < targets
-          ? `Sent to ${count} of ${targets} devices.`
-          : `Sent to ${count} ${count === 1 ? 'device' : 'devices'}.`;
+        if (mode === 'group') {
+          chatStatus.textContent = count < peers.size
+            ? `Sent to ${count} of ${peers.size} devices.`
+            : `Sent to ${count} ${count === 1 ? 'device' : 'devices'}.`;
+        }
       } catch (error) {
         if (ticket === session) chatStatus.textContent = error.message;
       } finally {
         if (ticket === session) {
           sendingChat = false;
-          updateChatButton();
+          updateChatScrollButton();
         }
       }
     }, options);
-    downloadAllButton.addEventListener('click', () => {
-      for (const item of downloads) {
-        window.downloadToolBlob(item.blob, item.name);
-        item.started = true;
-      }
-    }, options);
 
-    drawState();
     if (prefilledOffer) {
-      status.textContent = 'Pairing offer loaded. Answer it, then send the answer back.';
-    } else if (roomInput.value) {
+      manualFeedback = 'Pairing offer loaded. Answer it, then send the answer back.';
+    }
+    drawState();
+    if (!prefilledOffer && roomInput.value) {
       if (params.get('protected') === '1') {
         passwordOptions.open = true;
-        status.textContent = 'Enter the room password, then join.';
+        drawState();
+        password.focus();
+      } else {
+        void join(false);
       }
-      else void join(false);
     }
     return () => { events.abort(); discardAllDownloads(); reset(); };
   }
 
   window.portfolioTools.set('peer-share', {
     title: 'Peer-to-Peer File Share',
-    description: 'Send files directly between browsers using a private invite or manual pairing codes.',
+    description: 'Send files directly between browsers using a private invite, manual pairing codes, or a 2–4 peer group room.',
     pageClass: 'compact-tool-page',
-    share: false,
+    share: true,
     render,
     mount
   });

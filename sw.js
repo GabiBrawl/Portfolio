@@ -78,6 +78,7 @@ const MANAGED_URLS = [
   '/tools/peer-share/index.js',
   '/tools/peer-share/connection.mjs',
   '/tools/peer-share/transfer.mjs',
+  '/tools/peer-share/sha256.mjs',
   '/tools/peer-share/storage.mjs',
   '/tools/peer-share/storage-worker.mjs',
   '/tools/peer-share/nostr.bundle.mjs',

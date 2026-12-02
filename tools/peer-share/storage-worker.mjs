@@ -1,5 +1,21 @@
+import { createSha256 } from './sha256.mjs';
+
 let handle;
 let offset = 0;
+let hasher = createSha256();
+
+function hashExistingPrefix(size) {
+  if (size <= 0) return;
+  const buf = new Uint8Array(64 * 1024);
+  let pos = 0;
+  while (pos < size) {
+    const view = buf.subarray(0, Math.min(buf.byteLength, size - pos));
+    const read = handle.read(view, { at: pos });
+    if (read <= 0) break;
+    hasher.update(view.subarray(0, read));
+    pos += read;
+  }
+}
 
 self.onmessage = async ({ data }) => {
   try {
@@ -12,6 +28,8 @@ self.onmessage = async ({ data }) => {
         const currentSize = handle.getSize();
         offset = Math.max(0, Math.min(Number(data.offset) || 0, currentSize));
         if (currentSize !== offset) handle.truncate(offset);
+        hasher = createSha256();
+        hashExistingPrefix(offset);
         break;
       }
       case 'write': {
@@ -23,16 +41,20 @@ self.onmessage = async ({ data }) => {
           written += count;
           offset += count;
         }
+        hasher.update(bytes);
         break;
       }
       case 'reset':
         offset = 0;
         handle.truncate(0);
+        hasher = createSha256();
         break;
-      case 'close':
+      case 'close': {
         handle.flush();
         handle.close();
-        break;
+        self.postMessage({ sha256: hasher.digestHex() });
+        return;
+      }
       default:
         throw new Error('Unknown storage operation.');
     }

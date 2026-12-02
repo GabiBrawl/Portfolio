@@ -51,17 +51,17 @@ async function workerWriter(name, offset = 0) {
   const worker = new Worker(new URL('./storage-worker.mjs', import.meta.url), { type: 'module' });
   let pending;
 
-  function finish(error) {
+  function finish(error, payload) {
     if (!pending) return;
     const { timer, resolve, reject } = pending;
     pending = undefined;
     clearTimeout(timer);
     if (error) reject(error);
-    else resolve();
+    else resolve(payload);
   }
 
   worker.onmessage = ({ data }) => {
-    finish(data.error ? new DOMException(data.error.message, data.error.name) : null);
+    finish(data.error ? new DOMException(data.error.message, data.error.name) : null, data);
   };
   worker.onerror = event => finish(new Error(event.message || 'The browser’s storage worker stopped.'));
 
@@ -90,10 +90,14 @@ async function workerWriter(name, offset = 0) {
   }
 
   return {
+    hasDigest: true,
     write: bytes => request('write', { bytes }),
     reset: () => request('reset'),
     async close() {
-      try { await request('close'); } finally { terminate(); }
+      try {
+        const result = await request('close');
+        return result?.sha256 || '';
+      } finally { terminate(); }
     },
     async abort() { terminate(); }
   };
@@ -141,6 +145,7 @@ async function openStagingWriter({ id = '', offset = 0 } = {}) {
   let closed = false;
   return {
     offset: resumeOffset,
+    hasDigest: Boolean(writer.hasDigest),
     async write(bytes) {
       try { await writer.write(bytes); } catch (error) { throw storageError(error); }
     },
@@ -155,9 +160,9 @@ async function openStagingWriter({ id = '', offset = 0 } = {}) {
       } catch (error) { throw storageError(error); }
     },
     async close() {
-      if (closed) return;
+      if (closed) return '';
       closed = true;
-      try { await writer.close(); } catch (error) { throw storageError(error); }
+      try { return (await writer.close()) || ''; } catch (error) { throw storageError(error); }
     },
     async pause() {
       if (closed) {

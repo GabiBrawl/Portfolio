@@ -1,4 +1,5 @@
 import { chunkSize } from './connection.mjs';
+import { createSha256 } from './sha256.mjs';
 
 export const memoryLimit = 256 * 1024 * 1024;
 const windowSize = chunkSize * 16;
@@ -50,6 +51,14 @@ export async function sliceDigest(blob, offset) {
   const start = Math.max(0, offset - digestSampleSize);
   const bytes = new Uint8Array(await blob.slice(start, offset).arrayBuffer());
   return shaHex(bytes);
+}
+
+async function hashBlobPrefix(hasher, blob, limit) {
+  for (let pos = 0; pos < limit;) {
+    const end = Math.min(limit, pos + digestSampleSize);
+    hasher.update(new Uint8Array(await blob.slice(pos, end).arrayBuffer()));
+    pos = end;
+  }
 }
 
 function parseBatch(batch) {
@@ -158,11 +167,17 @@ export function createTransfer({ send, update, offer, progress, done, failed, pa
   async function pump(transfer) {
     try {
       const { file } = transfer;
+      const hasher = createSha256();
+      if (transfer.sent > 0) {
+        await hashBlobPrefix(hasher, file, transfer.sent);
+        if (closed || active !== transfer) return;
+      }
       let sinceAck = 0;
       for (let offset = transfer.sent; offset < file.size && !closed && active === transfer;) {
         const end = Math.min(file.size, offset + chunkSize);
         const bytes = new Uint8Array(await file.slice(offset, end).arrayBuffer());
         if (closed || active !== transfer) return;
+        hasher.update(bytes);
         transfer.sent = end;
         sinceAck += end - offset;
         await write(bytes);
@@ -173,14 +188,18 @@ export function createTransfer({ send, update, offer, progress, done, failed, pa
         }
       }
       if (closed || active !== transfer) return;
+      const sha256 = hasher.digestHex();
+      transfer.sha256 = sha256;
       transfer.finished = true;
-      update('Waiting for the receiver to finish saving…');
-      await control('end');
+      update('Verifying SHA-256 and saving…');
+      await control('end', { sha256 });
       await waitFor(transfer, () => transfer.confirmed);
       if (closed || active !== transfer) return;
+      const verified = transfer.verified !== false;
+      const transferId = transfer.id;
       release(transfer);
       progress(file.size, file.size);
-      done(`Sent ${file.name}.`);
+      done(`Sent ${file.name}.`, null, file.name, null, transferId, { sha256, verified });
     } catch (error) {
       if (active === transfer) fail(error);
     }
@@ -204,6 +223,7 @@ export function createTransfer({ send, update, offer, progress, done, failed, pa
         }
       } else transfer.chunks.push(bytes);
       if (closed || active !== transfer) return;
+      transfer.hasher?.update(bytes);
       transfer.received += bytes.byteLength;
       transfer.sinceAck = (transfer.sinceAck ?? 0) + bytes.byteLength;
       progress(transfer.received, transfer.size);
@@ -289,6 +309,7 @@ export function createTransfer({ send, update, offer, progress, done, failed, pa
         const transfer = requireActive('receiving');
         if (transfer.writer?.reset) await transfer.writer.reset();
         else if (transfer.chunks) transfer.chunks = [];
+        if (transfer.hasher) transfer.hasher = createSha256();
         transfer.received = 0;
         transfer.sinceAck = 0;
         arm(transfer);
@@ -317,25 +338,35 @@ export function createTransfer({ send, update, offer, progress, done, failed, pa
         const transfer = requireActive('receiving');
         if (transfer.received !== transfer.size) throw new Error('The file is incomplete.');
         transfer.committing = true;
-        update('Finishing the file…');
+        update('Verifying SHA-256 and finishing…');
         arm(transfer);
         const writer = transfer.writer;
-        if (writer) await writer.close();
+        const writerDigest = writer ? await writer.close() : '';
         if (closed) return;
         const blob = writer?.getFile ? await writer.getFile() : transfer.chunks ? new Blob(transfer.chunks) : null;
         if (closed) return;
-        await control('complete');
+        const receivedSha256 = typeof writerDigest === 'string' && writerDigest
+          ? writerDigest
+          : (transfer.hasher ? transfer.hasher.digestHex() : '');
+        const expectedSha256 = typeof packet.sha256 === 'string' ? packet.sha256 : '';
+        const verified = Boolean(expectedSha256 && receivedSha256 && expectedSha256 === receivedSha256);
+        await control('complete', { verified, sha256: receivedSha256 });
         if (closed) return;
         transfer.writer = undefined;
         const completedId = transfer.id;
         release(transfer);
         progress(transfer.size, transfer.size);
-        done(`Received ${transfer.name}.`, blob, transfer.name, writer, completedId);
+        done(`Received ${transfer.name}.`, blob, transfer.name, writer, completedId, {
+          sha256: receivedSha256,
+          expectedSha256,
+          verified
+        });
         return;
       }
       case 'complete': {
         const transfer = requireActive('sending');
         if (!transfer.finished) throw new Error('Unexpected transfer confirmation.');
+        transfer.verified = typeof packet.verified === 'boolean' ? packet.verified : true;
         transfer.confirmed = true;
         notify(transfer);
         return;
@@ -395,8 +426,28 @@ export function createTransfer({ send, update, offer, progress, done, failed, pa
         : 0;
       const tailHash = offset > 0 && typeof options.tailHash === 'string' ? options.tailHash : '';
       if (!writer && transfer.size > memoryLimit) throw new Error('This file needs disk-backed browser storage.');
+      const hasher = writer?.hasDigest ? null : createSha256();
+      if (hasher && offset > 0) {
+        if (Array.isArray(options.chunks)) {
+          for (const chunk of options.chunks) hasher.update(chunk);
+        } else if (options.prefixFile) {
+          await hashBlobPrefix(hasher, options.prefixFile, offset);
+          if (closed || active !== transfer) {
+            if (writer) await writer.abort().catch(() => {});
+            return;
+          }
+        } else if (typeof writer?.getFile === 'function') {
+          const existing = await writer.getFile();
+          await hashBlobPrefix(hasher, existing, offset);
+          if (closed || active !== transfer) {
+            if (writer) await writer.abort().catch(() => {});
+            return;
+          }
+        }
+      }
       transfer.type = 'receiving';
       transfer.writer = writer;
+      transfer.hasher = hasher;
       transfer.chunks = writer ? null : (Array.isArray(options.chunks) ? [...options.chunks] : []);
       transfer.received = offset;
       transfer.sinceAck = 0;

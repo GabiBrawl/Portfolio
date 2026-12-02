@@ -253,3 +253,92 @@ test('restarts from byte 0 if resume tail digest does not match sender file', as
   assert.equal(writerReset, true);
   assert.deepEqual(new Uint8Array(await new Blob(written).arrayBuffer()), bytes);
 });
+
+test('computes and verifies full-file SHA-256 on completed and resumed transfers', async t => {
+  const bytes = Uint8Array.from({ length: 180_000 }, (_, i) => (i * 17) % 251);
+  const file = new File([bytes], 'verified.bin');
+  const expectedDigest = Array.from(
+    new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+    b => b.toString(16).padStart(2, '0')
+  ).join('');
+
+  const offer = Promise.withResolvers();
+  const sent = Promise.withResolvers();
+  const received = Promise.withResolvers();
+
+  const left = createTransfer({
+    send: async data => right.receive(data),
+    update() {},
+    offer() {},
+    progress() {},
+    done: (message, _blob, _name, _writer, _id, integrity) => sent.resolve({ message, integrity }),
+    failed: sent.reject
+  });
+  const right = createTransfer({
+    send: async data => left.receive(data),
+    update() {},
+    offer: (name, size, meta) => offer.resolve({ name, size, meta }),
+    progress() {},
+    done: (message, blob, name, _writer, id, integrity) => received.resolve({ message, blob, name, id, integrity }),
+    failed: received.reject
+  });
+  t.after(() => { left.close(); right.close(); });
+
+  await left.offer(file);
+  await offer.promise;
+  await right.accept(null);
+
+  const recvResult = await received.promise;
+  const sentResult = await sent.promise;
+  assert.equal(recvResult.integrity.sha256, expectedDigest);
+  assert.equal(recvResult.integrity.expectedSha256, expectedDigest);
+  assert.equal(recvResult.integrity.verified, true);
+  assert.equal(sentResult.integrity.verified, true);
+});
+
+test('flags SHA-256 mismatch when received bytes are corrupted in transit', async t => {
+  const bytes = Uint8Array.from({ length: 40_000 }, (_, i) => (i + 3) % 241);
+  const file = new File([bytes], 'tampered.bin');
+  const offer = Promise.withResolvers();
+  const sent = Promise.withResolvers();
+  const received = Promise.withResolvers();
+  let corruptedOnce = false;
+
+  const left = createTransfer({
+    send: async data => {
+      if ((ArrayBuffer.isView(data) || data instanceof ArrayBuffer) && !corruptedOnce) {
+        corruptedOnce = true;
+        const raw = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
+        const copy = new Uint8Array(raw);
+        copy[0] ^= 0xff;
+        await right.receive(copy);
+        return;
+      }
+      await right.receive(data);
+    },
+    update() {},
+    offer() {},
+    progress() {},
+    done: (message, _blob, _name, _writer, _id, integrity) => sent.resolve({ message, integrity }),
+    failed: sent.reject
+  });
+  const right = createTransfer({
+    send: async data => left.receive(data),
+    update() {},
+    offer: (name, size, meta) => offer.resolve({ name, size, meta }),
+    progress() {},
+    done: (message, blob, name, _writer, id, integrity) => received.resolve({ message, blob, name, id, integrity }),
+    failed: received.reject
+  });
+  t.after(() => { left.close(); right.close(); });
+
+  await left.offer(file);
+  await offer.promise;
+  await right.accept(null);
+
+  const recvResult = await received.promise;
+  const sentResult = await sent.promise;
+  assert.equal(recvResult.integrity.verified, false);
+  assert.notEqual(recvResult.integrity.sha256, recvResult.integrity.expectedSha256);
+  assert.equal(sentResult.integrity.verified, false);
+});

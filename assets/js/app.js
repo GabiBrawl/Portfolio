@@ -36,6 +36,27 @@ let unmountView = null;
     qr: 'qr-code-scanner',
     'world-clock': 'world-clock'
   };
+  const TOOL_CATALOG = [
+    { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
+    { id: 'peer-share', category: 'Networking', code: 'NET', availability: 'Peer-to-peer', tags: ['WebRTC', 'P2P', 'File sharing', 'LAN', 'QR'] },
+    { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
+    { id: 'totp', category: 'Security', code: 'SEC', availability: 'Local', tags: ['TOTP', '2FA', 'Base32', 'Authenticator'] },
+    { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
+    { id: 'encryption', category: 'Security', code: 'SEC', availability: 'Local', tags: ['AES-256', 'Triple DES', 'Rabbit', 'RC4', 'Cipher'] },
+    { id: 'sweep', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Frequency sweep', 'Waveforms', 'WAV'] },
+    { id: 'resistor', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Resistance', 'Ohms', 'Color bands', 'Tolerance'] },
+    { id: 'pcb-trace', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['PCB', 'IPC-2221', 'Copper', 'Trace width', 'Current'] },
+    { id: 'cron-chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Cron', 'Schedule', 'UTC', 'Crontab'] },
+    { id: 'chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Chmod', 'Unix', 'Permissions', 'Octal'] },
+    { id: 'palette', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Color palette', 'Hex', 'CSS'] },
+    { id: 'model-viewer', category: 'Design', code: 'DSN', availability: 'Local', tags: ['3D', 'STL', 'OBJ', 'PLY', 'GLB', 'glTF'] },
+    { id: 'text', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Unicode', 'Typography', 'Fonts'] },
+    { id: 'invisible', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Blank text', 'Unicode', 'Zero-width space'] },
+    { id: 'base64', category: 'Codes', code: 'COD', availability: 'Local', tags: ['Base64', 'Base64URL', 'Hex', 'Binary', 'Morse', 'Reverse', 'ROT13', 'Atbash', 'Caesar'] },
+    { id: 'qr-generator', category: 'Codes', code: 'COD', availability: 'Local', tags: ['QR code', 'Wi-Fi', 'PNG', 'SVG'] },
+    { id: 'qr', category: 'Codes', code: 'COD', availability: 'Camera', tags: ['QR code', 'QR decoder', 'Webcam'] },
+    { id: 'world-clock', category: 'Time', code: 'TIM', availability: 'Online', tags: ['Time zones', 'UTC', 'IANA'] }
+  ];
 
   const slugifyTitle = value => String(value || '')
     .normalize('NFKD')
@@ -282,27 +303,7 @@ let unmountView = null;
       url: `${SITE_ORIGIN}/tool-pages/`,
       canonical: `${SITE_ORIGIN}/tool-pages/`
     });
-    const catalog = [
-      { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
-      { id: 'peer-share', category: 'Networking', code: 'NET', availability: 'Peer-to-peer', tags: ['WebRTC', 'P2P', 'File sharing', 'LAN', 'QR'] },
-      { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
-      { id: 'totp', category: 'Security', code: 'SEC', availability: 'Local', tags: ['TOTP', '2FA', 'Base32', 'Authenticator'] },
-      { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
-      { id: 'encryption', category: 'Security', code: 'SEC', availability: 'Local', tags: ['AES-256', 'Triple DES', 'Rabbit', 'RC4', 'Cipher'] },
-      { id: 'sweep', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Frequency sweep', 'Waveforms', 'WAV'] },
-      { id: 'resistor', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Resistance', 'Ohms', 'Color bands', 'Tolerance'] },
-      { id: 'pcb-trace', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['PCB', 'IPC-2221', 'Copper', 'Trace width', 'Current'] },
-      { id: 'cron-chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Cron', 'Schedule', 'UTC', 'Crontab'] },
-      { id: 'chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Chmod', 'Unix', 'Permissions', 'Octal'] },
-      { id: 'palette', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Color palette', 'Hex', 'CSS'] },
-      { id: 'model-viewer', category: 'Design', code: 'DSN', availability: 'Local', tags: ['3D', 'STL', 'OBJ', 'PLY', 'GLB', 'glTF'] },
-      { id: 'text', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Unicode', 'Typography', 'Fonts'] },
-      { id: 'invisible', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Blank text', 'Unicode', 'Zero-width space'] },
-      { id: 'base64', category: 'Codes', code: 'COD', availability: 'Local', tags: ['Base64', 'Base64URL', 'Hex', 'Binary', 'Morse', 'Reverse', 'ROT13', 'Atbash', 'Caesar'] },
-      { id: 'qr-generator', category: 'Codes', code: 'COD', availability: 'Local', tags: ['QR code', 'Wi-Fi', 'PNG', 'SVG'] },
-      { id: 'qr', category: 'Codes', code: 'COD', availability: 'Camera', tags: ['QR code', 'QR decoder', 'Webcam'] },
-      { id: 'world-clock', category: 'Time', code: 'TIM', availability: 'Online', tags: ['Time zones', 'UTC', 'IANA'] }
-    ].map(entry => ({ ...entry, slug: TOOL_PAGE_SLUGS[entry.id] || entry.id, tool: window.portfolioTools.get(entry.id) })).filter(entry => entry.tool);
+    const catalog = TOOL_CATALOG.map(entry => ({ ...entry, slug: TOOL_PAGE_SLUGS[entry.id] || entry.id, tool: window.portfolioTools.get(entry.id) })).filter(entry => entry.tool);
     const categories = [...new Set(catalog.map(entry => entry.category))];
     const card = (entry, index) => `
       <a class="tool-card tool-catalog-card" href="tool-pages/${encodeURIComponent(entry.slug)}/" data-tools-navigation="?tools=${encodeURIComponent(entry.id)}" data-category="${entry.category}" data-searchable="${entry.tool.title} ${entry.tool.description} ${entry.category} ${entry.tags.join(' ')}" aria-label="Open ${entry.tool.title}">
