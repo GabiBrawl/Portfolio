@@ -112,9 +112,9 @@
           </section>
           <section class="tool-pane" data-peer-transfer-step hidden>
             <div class="peer-step" data-peer-send-fields>
-              <h2 class="tool-pane-title">Send a file</h2>
-              <label class="tool-label">File to send
-                <input class="tool-control" type="file" data-peer-file>
+              <h2 class="tool-pane-title">Send files</h2>
+              <label class="tool-label">Files to send
+                <input class="tool-control" type="file" multiple data-peer-file>
               </label>
               <div class="peer-actions">
                 <button type="button" class="tool-button tool-button-primary" data-peer-send disabled>Send file</button>
@@ -125,6 +125,7 @@
               <p data-peer-incoming-name></p>
               <div class="peer-actions">
                 <button type="button" class="tool-button tool-button-primary" data-peer-accept>Accept file</button>
+                <button type="button" class="tool-button" data-peer-restart hidden>Start over</button>
                 <button type="button" class="tool-button" data-peer-reject>Decline</button>
               </div>
             </div>
@@ -133,7 +134,12 @@
               <p class="tool-status peer-status" data-peer-transfer role="status"></p>
               <button type="button" class="tool-button peer-cancel" data-peer-cancel hidden>Cancel transfer</button>
             </div>
-            <button type="button" class="tool-button" data-peer-download hidden>Download received file</button>
+            <div class="peer-downloads" data-peer-downloads-box hidden>
+              <div class="peer-actions">
+                <button type="button" class="tool-button tool-button-primary" data-peer-download-all hidden>Download all</button>
+              </div>
+              <ul class="peer-download-list" data-peer-downloads></ul>
+            </div>
           </section>
           <section class="tool-pane peer-chat" data-peer-chat-step hidden>
             <h2 class="tool-pane-title" data-peer-chat-title>Messages</h2>
@@ -185,18 +191,33 @@
     const chatInput = get('chat-input');
     const chatLog = get('chat-log');
     const chatStatus = get('chat-status');
+    const downloadsBox = get('downloads-box');
+    const downloadsList = get('downloads');
+    const downloadAllButton = get('download-all');
     const events = new AbortController();
     const options = { signal: events.signal };
     const deviceType = localDeviceType();
     const localDevice = get('local-device');
     const remoteDevice = get('remote-device');
+    const pausedIncoming = new Map();
+    const autoConsentedIds = new Set();
+    const downloads = [];
     let connection;
     let transfer;
     let transferApi;
+    let storageApi;
     let openReceiveStorage;
     let incoming;
-    let downloaded;
+    let incomingBatch;
+    let batchAutoAccept = false;
+    let sendBatch;
+    let pausedSendBatch;
+    let lastRelaySession;
+    let reconnectTimer;
+    let wakeLock;
+    let wakeLockPending = false;
     let session = 0;
+    let offerSeq = 0;
     let connected = false;
     let chatReady = false;
     let sendingChat = false;
@@ -226,6 +247,32 @@
       get('chat-send').disabled = !chatReady || sendingChat || !chatInput.value.trim();
     }
 
+    function syncWakeLock() {
+      const wantLock = !events.signal.aborted && document.visibilityState === 'visible' &&
+        Boolean(transfer?.busy || sendBatch);
+      if (wantLock) {
+        if (wakeLock || wakeLockPending || typeof navigator.wakeLock?.request !== 'function') return;
+        wakeLockPending = true;
+        navigator.wakeLock.request('screen').then(sentinel => {
+          wakeLockPending = false;
+          if (events.signal.aborted || document.visibilityState !== 'visible' || !(transfer?.busy || sendBatch)) {
+            void sentinel.release().catch(() => {});
+            return;
+          }
+          wakeLock = sentinel;
+          sentinel.addEventListener('release', () => {
+            if (wakeLock === sentinel) wakeLock = undefined;
+          }, { once: true });
+        }, () => {
+          wakeLockPending = false;
+        });
+      } else if (wakeLock) {
+        const current = wakeLock;
+        wakeLock = undefined;
+        void current.release().catch(() => {});
+      }
+    }
+
     function appendMessage(from, text) {
       if (!text.trim()) return;
       const item = document.createElement('li');
@@ -240,12 +287,45 @@
       chatLog.scrollTop = chatLog.scrollHeight;
     }
 
+    function addDownload(entry) {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      const button = document.createElement('button');
+      const item = { ...entry, started: false };
+      label.textContent = `${entry.name} (${formatBytes(entry.blob.size)})`;
+      button.type = 'button';
+      button.className = 'tool-button';
+      button.textContent = 'Download';
+      button.addEventListener('click', () => {
+        window.downloadToolBlob(item.blob, item.name);
+        item.started = true;
+      }, options);
+      row.append(label, button);
+      downloadsList.append(row);
+      downloads.push(item);
+      downloadsBox.hidden = false;
+      downloadAllButton.hidden = downloads.length < 2;
+    }
+
+    function discardAllDownloads() {
+      for (const item of downloads) {
+        if (item.started) item.storage?.release?.();
+        else void item.storage?.discard?.();
+      }
+      downloads.length = 0;
+      downloadsList.replaceChildren();
+      downloadsBox.hidden = true;
+      downloadAllButton.hidden = true;
+    }
+
     function drawState() {
       const broadcast = mode === 'broadcast';
       const relay = mode !== 'manual';
       const creating = intent === 'create';
       const enterCode = (!pairing && intent === 'join') || (manualStage === 'offer' && enteringAnswer);
       const showInvite = relay && creating && pairing && Boolean(invite.value);
+      const selectedFiles = [...file.files];
+      const selectedTotal = selectedFiles.reduce((sum, item) => sum + item.size, 0);
       root.dataset.peerPhase = connected ? 'connected' : pairing ? 'pairing' : 'idle';
       get('stage-label').textContent = connected ? 'Connected' : pairing ? 'Waiting for peers' : 'Ready to pair';
       get('method-note').textContent = broadcast ? 'Invite up to seven other devices and send a message to everyone connected.'
@@ -290,9 +370,12 @@
         : manualStage === 'offer' ? 'Share the offer'
         : creating ? 'Create a pairing offer' : 'Join with a pairing offer';
       code.disabled = pending;
-      get('transfer-step').hidden = broadcast || (!connected && !downloaded && !transferStatus.textContent);
-      get('send-fields').hidden = !connected || Boolean(transfer?.busy);
-      get('send').disabled = !file.files.length;
+      get('transfer-step').hidden = broadcast || (!connected && !downloads.length && !transferStatus.textContent);
+      get('send-fields').hidden = !connected || Boolean(transfer?.busy || sendBatch);
+      get('send').disabled = !selectedFiles.length;
+      get('send').textContent = selectedFiles.length > 1
+        ? `Send ${selectedFiles.length} files (${formatBytes(selectedTotal)})`
+        : 'Send file';
       get('cancel').hidden = !transfer?.canCancel;
       get('chat-step').hidden = !connected && !chatLog.childElementCount;
       get('chat-title').textContent = broadcast ? 'Room messages' : 'Messages';
@@ -314,15 +397,26 @@
       button.textContent = show ? 'Hide QR code' : 'Show QR code';
     }
 
-    function reset(message = '', keepIntent = false) {
+    function reset(message = '', keepIntent = false, preserveRecovery = false) {
       session += 1;
-      transfer?.close();
+      clearTimeout(reconnectTimer);
+      reconnectTimer = undefined;
+      transfer?.close({ preserve: preserveRecovery });
       connection?.close();
       answerChannel?.close();
       answerChannel = undefined;
       transfer = undefined;
       connection = undefined;
       incoming = undefined;
+      incomingBatch = null;
+      if (!preserveRecovery) {
+        sendBatch = null;
+        pausedSendBatch = null;
+        batchAutoAccept = false;
+        pausedIncoming.clear();
+        autoConsentedIds.clear();
+        lastRelaySession = null;
+      }
       pairing = false;
       pending = false;
       connected = false;
@@ -347,24 +441,98 @@
       copyStatus.textContent = '';
       status.textContent = message;
       get('incoming').hidden = true;
+      get('restart').hidden = true;
       get('reject').disabled = false;
       get('invite-field').open = false;
       showQr(codeQrButton, canvas, false);
       showQr(inviteQrButton, inviteQr, false);
+      syncWakeLock();
       drawState();
     }
 
     async function libraries() {
       const [transport, receiver, storage] = await Promise.all([import(connectionUrl), import(transferUrl), import(storageUrl)]);
       transferApi = receiver;
+      storageApi = storage;
       openReceiveStorage = storage.openReceiveStorage;
       return transport;
     }
 
-    function discardPreviousDownload() {
-      if (!downloaded) return;
-      if (downloaded.started) downloaded.storage?.release?.();
-      else void downloaded.storage?.discard?.();
+    function startNextSend(autoResume = false) {
+      if (!transfer || !sendBatch || sendBatch.index >= sendBatch.total) return;
+      const currentFile = sendBatch.files[sendBatch.index];
+      const batch = sendBatch.total > 1
+        ? { index: sendBatch.index + 1, total: sendBatch.total, totalSize: sendBatch.totalSize }
+        : null;
+      progress.hidden = true;
+      transferStatus.textContent = batch
+        ? `${autoResume ? 'Resuming' : 'Waiting for receiver'} (${batch.index} of ${batch.total}: ${currentFile.name})…`
+        : autoResume ? `Resuming ${currentFile.name}…` : 'Waiting for the receiver to accept…';
+      void transfer.offer(currentFile, { batch, autoResume });
+      syncWakeLock();
+      drawState();
+    }
+
+    async function acceptIncoming(item, { forceRestart = false, preferStaging = false } = {}) {
+      if (!incoming || incoming !== item || !transfer) return;
+      const current = transfer;
+      const acceptButton = get('accept');
+      const restartButton = get('restart');
+      acceptButton.disabled = true;
+      restartButton.disabled = true;
+      get('reject').disabled = true;
+      const offset = forceRestart ? 0 : item.partialOffset || 0;
+      const chunks = forceRestart ? null : item.partialChunks || null;
+      if (forceRestart && item.id) pausedIncoming.delete(item.id);
+      if (item.batch?.total > 1) batchAutoAccept = true;
+      if (item.id) autoConsentedIds.add(item.id);
+
+      let writer = null;
+      let tailHash = '';
+      try {
+        transferStatus.textContent = offset > 0 ? 'Preparing to resume…' : 'Preparing to receive…';
+        if (offset > 0) {
+          if (chunks) {
+            tailHash = await transferApi.sliceDigest(new Blob(chunks), offset);
+          } else if (item.id) {
+            const diskPartial = await storageApi.findPartialReceive(item.id, item.size);
+            if (diskPartial) tailHash = await transferApi.sliceDigest(diskPartial.file, offset);
+          }
+        }
+        if (!(offset > 0 && chunks)) {
+          writer = await openReceiveStorage({
+            name: item.name,
+            size: item.size,
+            id: item.id,
+            offset,
+            preferStaging: preferStaging || Boolean(item.batch?.total > 1) || offset > 0
+          }, transferApi.memoryLimit);
+        }
+        if (current !== transfer || incoming !== item) {
+          if (writer) await writer.abort().catch(() => {});
+          return;
+        }
+        incoming = undefined;
+        get('incoming').hidden = true;
+        get('restart').hidden = true;
+        await current.accept(writer, { offset, tailHash, chunks });
+        syncWakeLock();
+      } catch (error) {
+        if (current === transfer) {
+          if (error.name === 'AbortError') {
+            batchAutoAccept = false;
+            transferStatus.textContent = '';
+          } else {
+            transferStatus.textContent = error.message;
+          }
+        }
+      } finally {
+        if (current === transfer) {
+          acceptButton.disabled = false;
+          restartButton.disabled = false;
+          get('reject').disabled = false;
+        }
+      }
     }
 
     function callbacks(ticket) {
@@ -392,21 +560,54 @@
         },
         open() {
           if (session !== ticket) return;
+          clearTimeout(reconnectTimer);
+          reconnectTimer = undefined;
           connected = true;
           status.textContent = 'Connected to one device.';
           transfer = transferApi.createTransfer({
             send: payload => connection.send(payload),
             update(message) {
-              transferStatus.textContent = message;
+              const prefix = sendBatch?.total > 1
+                ? `File ${sendBatch.index + 1} of ${sendBatch.total} · `
+                : incomingBatch?.total > 1
+                  ? `File ${incomingBatch.index} of ${incomingBatch.total} · `
+                  : '';
+              transferStatus.textContent = `${prefix}${message}`;
               progress.hidden = false;
+              syncWakeLock();
               drawState();
             },
-            offer(name, size) {
-              incoming = { name, size };
+            async offer(name, size, meta = {}) {
+              const { id = '', batch = null, autoResume = false } = meta;
+              const offerTicket = ++offerSeq;
+              incomingBatch = batch;
+              const memPartial = id ? pausedIncoming.get(id) : null;
+              const diskPartial = (!memPartial && id && storageApi?.findPartialReceive)
+                ? await storageApi.findPartialReceive(id, size)
+                : null;
+              if (session !== ticket || offerSeq !== offerTicket || !transfer) return;
+              const partialOffset = memPartial ? memPartial.received : (diskPartial ? diskPartial.offset : 0);
+              const partialChunks = memPartial?.chunks || null;
+              const item = { name, size, id, batch, partialOffset, partialChunks };
+              incoming = item;
+              if (batchAutoAccept || (autoResume && id && autoConsentedIds.has(id))) {
+                await acceptIncoming(item, {
+                  forceRestart: false,
+                  preferStaging: batchAutoAccept || partialOffset > 0
+                });
+                return;
+              }
               progress.hidden = true;
-              get('incoming-name').textContent = `${name} · ${formatBytes(size)}`;
+              const resumeNote = partialOffset > 0 ? ` (${formatBytes(partialOffset)} already saved)` : '';
+              get('incoming-name').textContent = batch?.total > 1
+                ? `${batch.total} files · ${formatBytes(batch.totalSize)} (starting with ${name} · ${formatBytes(size)})${resumeNote}`
+                : `${name} · ${formatBytes(size)}${resumeNote}`;
               get('accept').disabled = false;
-              get('accept').textContent = savePicker ? 'Choose save location' : 'Accept file';
+              get('restart').disabled = false;
+              get('restart').hidden = partialOffset === 0;
+              get('accept').textContent = batch?.total > 1 ? 'Accept all'
+                : partialOffset > 0 ? 'Resume file'
+                : savePicker ? 'Choose save location' : 'Accept file';
               get('incoming').hidden = false;
               transferStatus.textContent = '';
               drawState();
@@ -414,43 +615,113 @@
             progress(bytes, total) {
               progress.hidden = false;
               progress.value = total ? bytes / total : 1;
-              transferStatus.textContent = `${formatBytes(bytes)} of ${formatBytes(total)}`;
+              const prefix = sendBatch?.total > 1
+                ? `File ${sendBatch.index + 1} of ${sendBatch.total} · `
+                : incomingBatch?.total > 1
+                  ? `File ${incomingBatch.index} of ${incomingBatch.total} · `
+                  : '';
+              transferStatus.textContent = `${prefix}${formatBytes(bytes)} of ${formatBytes(total)}`;
             },
-            done(message, blob, name, storage) {
+            done(message, blob, name, storage, completedId) {
+              if (sendBatch) {
+                if (message.startsWith('Sent ')) {
+                  sendBatch.index += 1;
+                  if (sendBatch.index < sendBatch.total) {
+                    startNextSend(false);
+                    return;
+                  }
+                  const count = sendBatch.total;
+                  sendBatch = null;
+                  pausedSendBatch = null;
+                  file.value = '';
+                  progress.hidden = true;
+                  transferStatus.textContent = count > 1 ? `Sent ${count} files.` : message;
+                  syncWakeLock();
+                  drawState();
+                  return;
+                }
+                sendBatch = null;
+                pausedSendBatch = null;
+              }
+              if (name) {
+                if (completedId) {
+                  pausedIncoming.delete(completedId);
+                  autoConsentedIds.delete(completedId);
+                }
+                if (blob) addDownload({ blob, name, storage });
+                if (incomingBatch && incomingBatch.index >= incomingBatch.total) {
+                  batchAutoAccept = false;
+                  incomingBatch = null;
+                }
+              } else {
+                batchAutoAccept = false;
+                incomingBatch = null;
+              }
               progress.hidden = true;
               transferStatus.textContent = message;
-              if (blob) {
-                discardPreviousDownload();
-                downloaded = { blob, name, storage, started: false };
-                get('download').hidden = false;
-              }
+              syncWakeLock();
               drawState();
             },
+            paused(partial) {
+              if (partial?.id) pausedIncoming.set(partial.id, partial);
+            },
             failed(error) {
+              if (sendBatch) {
+                pausedSendBatch = sendBatch;
+                sendBatch = null;
+              }
+              batchAutoAccept = false;
+              progress.hidden = true;
               transferStatus.textContent = error.message;
-              reset('Disconnected. Pair again to retry.');
+              syncWakeLock();
+              if (mode === 'relay' && lastRelaySession) {
+                reset('Connection interrupted. Reconnect or wait to resume…', true, true);
+                reconnectTimer = setTimeout(() => {
+                  if (!events.signal.aborted && !connected && lastRelaySession) void rejoinRelay(lastRelaySession);
+                }, 1500);
+              } else {
+                reset('Disconnected. Pair again to retry.', false, true);
+              }
             }
           });
+          if (pausedSendBatch) {
+            sendBatch = pausedSendBatch;
+            pausedSendBatch = null;
+            startNextSend(true);
+          }
           drawState();
         },
         message(data) { if (session === ticket) transfer?.receive(data); },
         close(message) {
           if (session !== ticket) return;
-          if (transfer?.busy) transferStatus.textContent = 'Transfer interrupted.';
-          reset(message);
+          if (sendBatch) {
+            pausedSendBatch = sendBatch;
+            sendBatch = null;
+          }
+          if (transfer?.busy) transferStatus.textContent = 'Transfer paused.';
+          reset(message, mode === 'relay' && Boolean(lastRelaySession), mode === 'relay' && Boolean(lastRelaySession));
         },
         interrupted() {
           if (session !== ticket) return;
-          if (transfer?.busy) transferStatus.textContent = 'Transfer interrupted. Send the file again after reconnecting.';
-          transfer?.close();
+          if (sendBatch) {
+            pausedSendBatch = sendBatch;
+            sendBatch = null;
+          }
+          if (transfer?.busy) {
+            transferStatus.textContent = 'Transfer paused. It will resume automatically when reconnected.';
+          }
+          transfer?.close({ preserve: true });
           transfer = undefined;
           incoming = undefined;
+          batchAutoAccept = false;
           connected = false;
           chatReady = false;
           showDevice(remoteDevice, 'Other', 'unknown');
           get('incoming').hidden = true;
+          get('restart').hidden = true;
           get('reject').disabled = false;
           status.textContent = 'Connection lost. This room is still open for the other device to rejoin.';
+          syncWakeLock();
           drawState();
         },
         notice(message) { if (session === ticket && !connected) status.textContent = message; }
@@ -500,6 +771,7 @@
         const { relayConnection, broadcastConnection } = await libraries();
         if (session !== ticket) return;
         const broadcast = mode === 'broadcast';
+        if (!broadcast) lastRelaySession = { room, secret };
         const connect = broadcast ? broadcastConnection : relayConnection;
         const next = await connect(callbacks(ticket), room, secret);
         if (session !== ticket) { next.close(); return; }
@@ -511,8 +783,18 @@
         drawState();
         if (!connected) status.textContent = broadcast ? 'Waiting for devices to join.' : 'Waiting for the other device to join.';
       } catch (error) {
-        if (session === ticket) reset(error.message, true);
+        if (session === ticket) reset(error.message, true, Boolean(lastRelaySession));
       }
+    }
+
+    async function rejoinRelay(saved) {
+      if (events.signal.aborted || connected || mode !== 'relay' || !saved) return;
+      reset('Reconnecting to room…', true, true);
+      mode = 'relay';
+      intent = 'join';
+      roomInput.value = saved.room;
+      password.value = saved.secret;
+      await join(false);
     }
 
     function showCode(value, type) {
@@ -560,6 +842,16 @@
         }
       }
     }
+
+    document.addEventListener('visibilitychange', () => {
+      syncWakeLock();
+      if (document.visibilityState !== 'visible' || connected || mode !== 'relay' || !lastRelaySession) return;
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        if (events.signal.aborted || connected || mode !== 'relay' || !lastRelaySession) return;
+        void rejoinRelay(lastRelaySession);
+      }, 2500);
+    }, options);
 
     root.querySelectorAll('[data-peer-mode]').forEach(button => button.addEventListener('click', () => {
       if (mode === button.dataset.peerMode) return;
@@ -679,47 +971,46 @@
 
     file.addEventListener('change', drawState, options);
     get('send').addEventListener('click', () => {
-      if (!connected || transfer.busy || !file.files[0]) return;
-      progress.hidden = true;
-      transferStatus.textContent = 'Waiting for the receiver to accept…';
-      void transfer.offer(file.files[0]);
-      drawState();
+      const selected = [...file.files];
+      if (!connected || transfer?.busy || sendBatch || !selected.length) return;
+      sendBatch = {
+        files: selected,
+        index: 0,
+        total: selected.length,
+        totalSize: selected.reduce((sum, item) => sum + item.size, 0)
+      };
+      pausedSendBatch = null;
+      startNextSend(false);
     }, options);
-    get('accept').addEventListener('click', async () => {
-      if (!incoming || !transfer) return;
-      const current = transfer;
-      const item = incoming;
-      const accept = get('accept');
-      accept.disabled = true;
-      get('reject').disabled = true;
-      let writer;
-      try {
-        transferStatus.textContent = 'Preparing to receive…';
-        writer = await openReceiveStorage(item, transferApi.memoryLimit);
-        if (current !== transfer || incoming !== item) {
-          if (writer) await writer.abort().catch(() => {});
-          return;
-        }
-        incoming = undefined;
-        get('incoming').hidden = true;
-        await current.accept(writer);
-      } catch (error) {
-        if (current === transfer) transferStatus.textContent = error.name === 'AbortError' ? '' : error.message;
-      } finally {
-        if (current === transfer) {
-          accept.disabled = false;
-          get('reject').disabled = false;
-        }
-      }
+    get('accept').addEventListener('click', () => {
+      if (incoming) void acceptIncoming(incoming, { forceRestart: false });
+    }, options);
+    get('restart').addEventListener('click', () => {
+      if (incoming) void acceptIncoming(incoming, { forceRestart: true });
     }, options);
     get('reject').addEventListener('click', () => {
+      if (incoming?.id) {
+        pausedIncoming.delete(incoming.id);
+        autoConsentedIds.delete(incoming.id);
+      }
       incoming = undefined;
+      incomingBatch = null;
+      batchAutoAccept = false;
       get('incoming').hidden = true;
+      get('restart').hidden = true;
       void transfer?.reject();
       transferStatus.textContent = 'File declined.';
       drawState();
     }, options);
-    get('cancel').addEventListener('click', () => { void transfer?.cancel(); }, options);
+    get('cancel').addEventListener('click', () => {
+      if (incoming?.id) pausedIncoming.delete(incoming.id);
+      sendBatch = null;
+      pausedSendBatch = null;
+      batchAutoAccept = false;
+      incomingBatch = null;
+      void transfer?.cancel();
+      syncWakeLock();
+    }, options);
     chatInput.addEventListener('input', updateChatButton, options);
     get('chat-form').addEventListener('submit', async event => {
       event.preventDefault();
@@ -753,10 +1044,10 @@
         }
       }
     }, options);
-    get('download').addEventListener('click', () => {
-      if (downloaded) {
-        window.downloadToolBlob(downloaded.blob, downloaded.name);
-        downloaded.started = true;
+    downloadAllButton.addEventListener('click', () => {
+      for (const item of downloads) {
+        window.downloadToolBlob(item.blob, item.name);
+        item.started = true;
       }
     }, options);
 
@@ -770,12 +1061,12 @@
       }
       else void join(false);
     }
-    return () => { events.abort(); discardPreviousDownload(); reset(); };
+    return () => { events.abort(); discardAllDownloads(); reset(); };
   }
 
   window.portfolioTools.set('peer-share', {
     title: 'Peer-to-Peer File Share',
-    description: 'Send a file directly between browsers using a private invite or manual pairing codes.',
+    description: 'Send files directly between browsers using a private invite or manual pairing codes.',
     pageClass: 'compact-tool-page',
     share: false,
     render,

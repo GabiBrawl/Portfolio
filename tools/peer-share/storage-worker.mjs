@@ -9,6 +9,9 @@ self.onmessage = async ({ data }) => {
         const directory = await root.getDirectoryHandle(data.directoryName);
         const file = await directory.getFileHandle(data.name);
         handle = await file.createSyncAccessHandle();
+        const currentSize = handle.getSize();
+        offset = Math.max(0, Math.min(Number(data.offset) || 0, currentSize));
+        if (currentSize !== offset) handle.truncate(offset);
         break;
       }
       case 'write': {
@@ -22,6 +25,10 @@ self.onmessage = async ({ data }) => {
         }
         break;
       }
+      case 'reset':
+        offset = 0;
+        handle.truncate(0);
+        break;
       case 'close':
         handle.flush();
         handle.close();

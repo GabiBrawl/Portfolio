@@ -114,3 +114,142 @@ for (const cancelFrom of ['sender', 'receiver']) {
     assert.equal(await (await received.promise).blob.text(), 'retry');
   });
 }
+
+import { fileFingerprint, sliceDigest } from './transfer.mjs';
+
+test('pauses an interrupted transfer and resumes from saved offset across a reconnect', async t => {
+  const bytes = Uint8Array.from({ length: 1_100_000 }, (_, i) => (i * 7 + 13) % 251);
+  const file = new File([bytes], 'movie.bin', { lastModified: 1700000000000 });
+  const expectedId = await fileFingerprint(file);
+  const paused = Promise.withResolvers();
+  const offer1 = Promise.withResolvers();
+  let dropAt = 350_000;
+
+  let left1;
+  let right1;
+  left1 = createTransfer({
+    send: async data => {
+      if (right1) right1.receive(data);
+    },
+    update() {},
+    offer() {},
+    progress() {},
+    done() {},
+    failed() {}
+  });
+  right1 = createTransfer({
+    send: async data => {
+      if (left1) left1.receive(data);
+    },
+    update() {},
+    offer: (name, size, meta) => offer1.resolve({ name, size, meta }),
+    progress(received) {
+      if (received >= dropAt) {
+        dropAt = Infinity;
+        queueMicrotask(() => {
+          left1.close({ preserve: true });
+          right1.close({ preserve: true });
+        });
+      }
+    },
+    done() {},
+    failed() {},
+    paused: info => paused.resolve(info)
+  });
+
+  await left1.offer(file);
+  const firstOffer = await offer1.promise;
+  assert.equal(firstOffer.meta.id, expectedId);
+  await right1.accept(null);
+
+  const partial = await paused.promise;
+  assert.ok(partial.received >= 350_000 && partial.received < bytes.length);
+  assert.equal(partial.id, expectedId);
+  assert.ok(Array.isArray(partial.chunks) && partial.chunks.length > 0);
+
+  // Second connection resumes from partial.received instead of 0%
+  const offer2 = Promise.withResolvers();
+  const sent2 = Promise.withResolvers();
+  const received2 = Promise.withResolvers();
+  let resumedBytesSent = 0;
+
+  const left2 = createTransfer({
+    send: async data => {
+      if (typeof data !== 'string') resumedBytesSent += data.byteLength;
+      right2.receive(data);
+    },
+    update() {},
+    offer() {},
+    progress() {},
+    done: sent2.resolve,
+    failed: sent2.reject
+  });
+  const right2 = createTransfer({
+    send: async data => left2.receive(data),
+    update() {},
+    offer: (name, size, meta) => offer2.resolve({ name, size, meta }),
+    progress() {},
+    done: (message, blob, name, _writer, id) => received2.resolve({ message, blob, name, id }),
+    failed: received2.reject
+  });
+  t.after(() => { left2.close(); right2.close(); });
+
+  await left2.offer(file, { autoResume: true, batch: { index: 1, total: 2, totalSize: bytes.length * 2 } });
+  const secondOffer = await offer2.promise;
+  assert.equal(secondOffer.meta.autoResume, true);
+  assert.deepEqual(secondOffer.meta.batch, { index: 1, total: 2, totalSize: bytes.length * 2 });
+
+  const tailHash = await sliceDigest(new Blob(partial.chunks), partial.received);
+  await right2.accept(null, { offset: partial.received, tailHash, chunks: partial.chunks });
+
+  const doneRight = await received2.promise;
+  assert.equal(await sent2.promise, 'Sent movie.bin.');
+  assert.equal(doneRight.id, expectedId);
+  assert.equal(resumedBytesSent, bytes.length - partial.received);
+  assert.deepEqual(new Uint8Array(await doneRight.blob.arrayBuffer()), bytes);
+});
+
+test('restarts from byte 0 if resume tail digest does not match sender file', async t => {
+  const bytes = Uint8Array.from({ length: 200_000 }, (_, i) => i % 199);
+  const file = new File([bytes], 'edited.bin');
+  const offer = Promise.withResolvers();
+  const sent = Promise.withResolvers();
+  const received = Promise.withResolvers();
+  let writerReset = false;
+  const written = [];
+
+  const writer = {
+    async write(chunk) { written.push(chunk.slice()); },
+    async reset() { writerReset = true; written.length = 0; },
+    async close() {},
+    async pause() {},
+    async abort() {}
+  };
+
+  const left = createTransfer({
+    send: async data => right.receive(data),
+    update() {},
+    offer() {},
+    progress() {},
+    done: sent.resolve,
+    failed: sent.reject
+  });
+  const right = createTransfer({
+    send: async data => left.receive(data),
+    update() {},
+    offer: (name, size, meta) => offer.resolve({ name, size, meta }),
+    progress() {},
+    done: (message, blob) => received.resolve({ message, blob }),
+    failed: received.reject
+  });
+  t.after(() => { left.close(); right.close(); });
+
+  await left.offer(file);
+  await offer.promise;
+  await right.accept(writer, { offset: 65_536, tailHash: '00000000000000000000000000000000' });
+
+  await received.promise;
+  assert.equal(await sent.promise, 'Sent edited.bin.');
+  assert.equal(writerReset, true);
+  assert.deepEqual(new Uint8Array(await new Blob(written).arrayBuffer()), bytes);
+});

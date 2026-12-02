@@ -242,6 +242,9 @@ export async function relayConnection(callbacks, roomId, password) {
       const data = peer.createDataChannel('portfolio-file-v1', { negotiated: true, id: 60, ordered: true });
       const peerEvents = new AbortController();
       channelEvents = peerEvents;
+      peer.addEventListener('connectionstatechange', () => {
+        if (peer.connectionState === 'failed' || peer.connectionState === 'closed') losePeer(peerId);
+      }, { signal: peerEvents.signal });
       channel = bindFileChannel(data, { ...callbacks, close: () => {
         if (channelEvents !== peerEvents) return;
         losePeer(peerId);

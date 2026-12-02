@@ -3,12 +3,64 @@ import { chunkSize } from './connection.mjs';
 export const memoryLimit = 256 * 1024 * 1024;
 const windowSize = chunkSize * 16;
 const stallTimeoutMs = 60000;
+const digestSampleSize = 64 * 1024;
+const idPattern = /^[a-f0-9]{16,64}$/;
 
 function fileName(value) {
   return value.replace(/[\\/\x00-\x1f\x7f]/g, '_').trim().slice(0, 255) || 'download';
 }
 
-export function createTransfer({ send, update, offer, progress, done, failed }) {
+function fnvHex(bytes) {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < bytes.length; i += 1) {
+    h1 ^= bytes[i];
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= bytes[i] ^ (i & 255);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).repeat(2);
+}
+
+async function shaHex(bytes) {
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).slice(0, 16).join('');
+  }
+  return fnvHex(bytes);
+}
+
+export async function fileFingerprint(file) {
+  const headEnd = Math.min(file.size, digestSampleSize);
+  const tailStart = Math.max(headEnd, file.size - digestSampleSize);
+  const [head, tail] = await Promise.all([
+    headEnd > 0 ? file.slice(0, headEnd).arrayBuffer() : Promise.resolve(new ArrayBuffer(0)),
+    tailStart < file.size ? file.slice(tailStart, file.size).arrayBuffer() : Promise.resolve(new ArrayBuffer(0))
+  ]);
+  const meta = new TextEncoder().encode(`${fileName(file.name)}\0${file.size}\0${file.lastModified ?? 0}\0`);
+  const combined = new Uint8Array(meta.byteLength + head.byteLength + tail.byteLength);
+  combined.set(meta, 0);
+  combined.set(new Uint8Array(head), meta.byteLength);
+  combined.set(new Uint8Array(tail), meta.byteLength + head.byteLength);
+  return shaHex(combined);
+}
+
+export async function sliceDigest(blob, offset) {
+  if (!blob || offset <= 0) return '';
+  const start = Math.max(0, offset - digestSampleSize);
+  const bytes = new Uint8Array(await blob.slice(start, offset).arrayBuffer());
+  return shaHex(bytes);
+}
+
+function parseBatch(batch) {
+  if (!batch || typeof batch !== 'object') return null;
+  if (!Number.isSafeInteger(batch.index) || !Number.isSafeInteger(batch.total) ||
+      !Number.isSafeInteger(batch.totalSize) || batch.index < 1 || batch.total < 1 ||
+      batch.index > batch.total || batch.totalSize < 0) return null;
+  return { index: batch.index, total: batch.total, totalSize: batch.totalSize };
+}
+
+export function createTransfer({ send, update, offer, progress, done, failed, paused }) {
   let active;
   let closed = false;
   let queue = Promise.resolve();
@@ -35,56 +87,88 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
       active?.type === 'sending' && active.started && !active.finished);
   }
 
-  function requireActive(type) {
-    if (active?.type !== type) throw new Error('Unexpected transfer data.');
-    return active;
+  function notify(transfer) {
+    if (!transfer?.wait) return;
+    const wake = transfer.wait;
+    transfer.wait = undefined;
+    wake();
   }
 
-  function release(transfer, error) {
+  function release(transfer, error, { preserve = false } = {}) {
     if (!transfer) return;
     clearTimeout(transfer.timer);
-    transfer.waiter?.reject(error);
-    if (transfer.writer) void transfer.writer.abort().catch(() => {});
     if (active === transfer) active = undefined;
+    if (preserve && transfer.type === 'receiving' && !transfer.committing &&
+        transfer.received > 0 && (transfer.writer?.pause || transfer.chunks)) {
+      const writer = transfer.writer;
+      transfer.writer = undefined;
+      if (writer?.pause) void writer.pause().catch(() => {});
+      paused?.({
+        id: transfer.id || '',
+        name: transfer.name,
+        size: transfer.size,
+        received: transfer.received,
+        chunks: transfer.chunks || null
+      });
+      transfer.chunks = undefined;
+    } else if (transfer.writer) {
+      const writer = transfer.writer;
+      transfer.writer = undefined;
+      void writer.abort().catch(() => {});
+    }
+    transfer.error = error;
+    notify(transfer);
   }
 
   function fail(error) {
     if (closed) return;
-    closed = true;
     clearTimeout(cancelTimer);
-    release(active, error);
+    cancelling = false;
+    release(active, error, { preserve: true });
     failed(error);
   }
 
   function arm(transfer) {
     clearTimeout(transfer.timer);
-    transfer.timer = setTimeout(() => fail(new Error('No transfer progress for 60 seconds. Reconnect and try again.')), stallTimeoutMs);
+    transfer.timer = setTimeout(() => {
+      if (active === transfer) fail(new Error('The transfer stalled. Check the connection and try again.'));
+    }, stallTimeoutMs);
   }
 
-  function waitFor(transfer, test) {
-    if (active !== transfer) return Promise.reject(new Error('The transfer ended.'));
-    if (test()) return Promise.resolve();
-    return new Promise((resolve, reject) => { transfer.waiter = { test, resolve, reject }; });
+  function waitFor(transfer, ready) {
+    if (ready()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const check = () => {
+        if (closed || active !== transfer) {
+          reject(transfer.error ?? new Error('The transfer ended.'));
+          return;
+        }
+        if (ready()) resolve();
+        else transfer.wait = check;
+      };
+      transfer.wait = check;
+    });
   }
 
-  function notify(transfer) {
-    if (!transfer.waiter?.test()) return;
-    const { resolve } = transfer.waiter;
-    transfer.waiter = undefined;
-    resolve();
+  function requireActive(type) {
+    if (active?.type !== type) throw new Error('Unexpected transfer message.');
+    return active;
   }
 
   async function pump(transfer) {
     try {
       const { file } = transfer;
-      for (let offset = 0; offset < file.size; offset += chunkSize) {
-        if (closed || active !== transfer) return;
+      let sinceAck = 0;
+      for (let offset = transfer.sent; offset < file.size && !closed && active === transfer;) {
         const end = Math.min(file.size, offset + chunkSize);
-        const bytes = await file.slice(offset, end).arrayBuffer();
+        const bytes = new Uint8Array(await file.slice(offset, end).arrayBuffer());
         if (closed || active !== transfer) return;
         transfer.sent = end;
+        sinceAck += end - offset;
         await write(bytes);
-        if (end % windowSize === 0 || end === file.size) {
+        offset = end;
+        if (sinceAck >= windowSize || end === file.size) {
+          sinceAck = 0;
           await waitFor(transfer, () => transfer.ack === end);
         }
       }
@@ -121,8 +205,10 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
       } else transfer.chunks.push(bytes);
       if (closed || active !== transfer) return;
       transfer.received += bytes.byteLength;
+      transfer.sinceAck = (transfer.sinceAck ?? 0) + bytes.byteLength;
       progress(transfer.received, transfer.size);
-      if (transfer.received % windowSize === 0 || transfer.received === transfer.size) {
+      if (transfer.sinceAck >= windowSize || transfer.received === transfer.size) {
+        transfer.sinceAck = 0;
         await control('ack', { bytes: transfer.received });
       }
       return;
@@ -154,17 +240,60 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
           await control('reject');
           return;
         }
-        active = { type: 'offered', name: fileName(packet.name), size: packet.size };
-        offer(active.name, active.size);
+        const id = typeof packet.id === 'string' && idPattern.test(packet.id) ? packet.id : '';
+        const batch = parseBatch(packet.batch);
+        active = {
+          type: 'offered',
+          name: fileName(packet.name),
+          size: packet.size,
+          id,
+          batch,
+          autoResume: Boolean(packet.autoResume)
+        };
+        offer(active.name, active.size, { id: active.id, batch: active.batch, autoResume: active.autoResume });
         return;
       }
       case 'accept': {
         const transfer = requireActive('sending');
         if (transfer.started) throw new Error('Unexpected file acceptance.');
         transfer.started = true;
+        let offset = 0;
+        if (Number.isSafeInteger(packet.offset) && packet.offset > 0 && packet.offset < transfer.file.size) {
+          const tailHash = typeof packet.tailHash === 'string' ? packet.tailHash : '';
+          let valid = true;
+          if (tailHash) {
+            const expected = await sliceDigest(transfer.file, packet.offset);
+            if (closed || active !== transfer) return;
+            valid = tailHash === expected;
+          }
+          if (valid) {
+            offset = packet.offset;
+          } else {
+            await control('restart');
+            if (closed || active !== transfer) return;
+          }
+        }
+        transfer.sent = offset;
+        transfer.ack = offset;
         arm(transfer);
-        update(`Sending ${transfer.file.name}…`);
+        if (offset > 0) {
+          progress(offset, transfer.file.size);
+          update(`Resuming ${transfer.file.name}…`);
+        } else {
+          update(`Sending ${transfer.file.name}…`);
+        }
         void pump(transfer);
+        return;
+      }
+      case 'restart': {
+        const transfer = requireActive('receiving');
+        if (transfer.writer?.reset) await transfer.writer.reset();
+        else if (transfer.chunks) transfer.chunks = [];
+        transfer.received = 0;
+        transfer.sinceAck = 0;
+        arm(transfer);
+        progress(0, transfer.size);
+        update(`Restarting ${transfer.name}…`);
         return;
       }
       case 'reject': {
@@ -198,9 +327,10 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
         await control('complete');
         if (closed) return;
         transfer.writer = undefined;
+        const completedId = transfer.id;
         release(transfer);
         progress(transfer.size, transfer.size);
-        done(`Received ${transfer.name}.`, blob, transfer.name, writer);
+        done(`Received ${transfer.name}.`, blob, transfer.name, writer, completedId);
         return;
       }
       case 'complete': {
@@ -227,30 +357,58 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
       }
       queue = queue.then(() => onMessage(data)).catch(fail).finally(() => { queuedBytes -= size; });
     },
-    async offer(file) {
+    async offer(file, options = {}) {
       if (closed || active || cancelling) return;
-      active = { type: 'sending', file, sent: 0, ack: 0 };
+      const transfer = {
+        type: 'sending',
+        file,
+        id: typeof options.id === 'string' && idPattern.test(options.id) ? options.id : '',
+        sent: 0,
+        ack: 0,
+        batch: parseBatch(options.batch)
+      };
+      active = transfer;
       try {
-        await control('offer', { size: file.size, name: fileName(file.name) });
+        if (!transfer.id) {
+          transfer.id = await fileFingerprint(file);
+          if (closed || active !== transfer) return;
+        }
+        await control('offer', {
+          size: file.size,
+          name: fileName(file.name),
+          ...(transfer.id && { id: transfer.id }),
+          ...(transfer.batch && { batch: transfer.batch }),
+          ...(options.autoResume && { autoResume: true })
+        });
       } catch (error) {
-        fail(error);
+        if (active === transfer) fail(error);
       }
     },
-    async accept(writer) {
+    async accept(writer, options = {}) {
       if (closed || active?.type !== 'offered') {
         if (writer) await writer.abort().catch(() => {});
         return;
       }
       const transfer = active;
+      const offset = Number.isSafeInteger(options.offset) && options.offset > 0 && options.offset < transfer.size
+        ? options.offset
+        : 0;
+      const tailHash = offset > 0 && typeof options.tailHash === 'string' ? options.tailHash : '';
       if (!writer && transfer.size > memoryLimit) throw new Error('This file needs disk-backed browser storage.');
       transfer.type = 'receiving';
       transfer.writer = writer;
-      transfer.chunks = writer ? null : [];
-      transfer.received = 0;
+      transfer.chunks = writer ? null : (Array.isArray(options.chunks) ? [...options.chunks] : []);
+      transfer.received = offset;
+      transfer.sinceAck = 0;
       arm(transfer);
-      update(`Receiving ${transfer.name}…`);
+      if (offset > 0) {
+        progress(offset, transfer.size);
+        update(`Resuming ${transfer.name}…`);
+      } else {
+        update(`Receiving ${transfer.name}…`);
+      }
       try {
-        await control('accept');
+        await control('accept', offset > 0 ? { offset, ...(tailHash && { tailHash }) } : {});
       } catch (error) {
         fail(error);
       }
@@ -268,10 +426,10 @@ export function createTransfer({ send, update, offer, progress, done, failed }) 
       cancelTimer = setTimeout(() => fail(new Error('The peer did not confirm the cancellation. Reconnect and try again.')), stallTimeoutMs);
       await control('cancel').catch(fail);
     },
-    close() {
+    close(options = {}) {
       closed = true;
       clearTimeout(cancelTimer);
-      release(active, new Error('The transfer ended.'));
+      release(active, new Error('The transfer ended.'), { preserve: Boolean(options?.preserve) });
     }
   };
 }
