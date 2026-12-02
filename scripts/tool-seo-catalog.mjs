@@ -264,6 +264,93 @@ export const TOOL_SEO_CATALOG = [
     related: ['audio-frequency-sweep', 'subnet-calculator', 'base64-encoder-decoder']
   },
   {
+    id: 'pcb-trace',
+    slug: 'pcb-trace-width-calculator',
+    name: 'PCB Trace Width Calculator',
+    category: 'Audio & Electronics',
+    availability: 'Local',
+    seoTitle: "PCB Trace Width Calculator (IPC-2221) | Gabi's Tools",
+    metaDescription: 'Estimate PCB trace widths for internal and external layers using IPC-2221, with current in amps, 1 or 2 oz copper, and allowable temperature rise.',
+    keywords: 'PCB trace width calculator, IPC-2221, PCB copper weight, PCB current capacity, PCB trace width in mils',
+    lead: 'Calculate estimated minimum widths for internal and external PCB traces in millimeters and mils.',
+    overview: [
+      'Use the IPC-2221 empirical equation to estimate the cross-sectional area needed for a given current and temperature rise. The calculator divides that area by the nominal copper thickness to find the trace width.',
+      'The estimate uses different coefficients for internal and external layers. Actual temperatures depend on your board stackup, nearby copper, and airflow.'
+    ],
+    features: [
+      'Live width estimates for internal and external layers',
+      'Millimeters and mils shown side by side',
+      '1 oz and 2 oz nominal copper thicknesses',
+      'Shareable input settings'
+    ],
+    howTo: [
+      'Enter the trace current in amps.',
+      'Select the nominal copper weight for the layer.',
+      'Enter the allowable temperature rise above ambient in degrees Celsius.'
+    ],
+    privacy: 'Calculations run locally in your browser. Share links include the selected current, copper weight, and temperature rise.',
+    faqs: [
+      {
+        question: 'Why do internal and external trace widths differ?',
+        answer: 'IPC-2221 uses different empirical coefficients for inner and outer layers. The internal-layer coefficient gives a wider trace for the same current and temperature rise.'
+      },
+      {
+        question: 'What does copper weight mean?',
+        answer: 'Copper weight is measured in ounces per square foot. The calculator uses nominal thicknesses of about 35 µm for 1 oz and 70 µm for 2 oz.'
+      },
+      {
+        question: 'What is the temperature rise input?',
+        answer: 'It is the maximum increase above ambient temperature. For example, 10 °C of rise over a 25 °C ambient temperature gives a target trace temperature of 35 °C.'
+      }
+    ],
+    scripts: ['tools/pcb-trace/calculator.js', 'tools/pcb-trace/index.js'],
+    styles: [],
+    related: ['resistor-color-code-calculator', 'audio-frequency-sweep', '3d-model-viewer']
+  },
+  {
+    id: 'cron-chmod',
+    slug: 'cron-chmod-calculator',
+    name: 'Cron Expression & Chmod Permissions Calculator',
+    category: 'System',
+    availability: 'Local',
+    seoTitle: "Cron Expression & Chmod Permissions Calculator | Gabi's Tools",
+    metaDescription: 'Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.',
+    keywords: 'cron expression calculator, cron schedule preview, chmod calculator, unix permissions calculator, octal permissions',
+    lead: 'Preview cron schedules and convert Unix permission modes in a single browser tool.',
+    overview: [
+      'The cron calculator validates standard five-field expressions, including lists, ranges, steps, month and weekday names, and aliases such as @daily.',
+      'The chmod calculator converts octal and symbolic modes and lets you adjust owner, group, and other permissions and the setuid, setgid, and sticky bits.'
+    ],
+    features: [
+      'Next five matching cron runs in UTC',
+      'Cron presets for common schedules',
+      'Two-way octal and symbolic permission conversion',
+      'Copy results and share the current settings'
+    ],
+    howTo: [
+      'Choose Cron and enter a five-field expression or select a preset.',
+      'Choose Chmod to type an octal mode such as 755, type symbolic permissions such as rwxr-xr-x, or toggle the permission bits.'
+    ],
+    privacy: 'Calculations run locally in your browser. Share links include the selected tab, cron expression, and octal mode.',
+    faqs: [
+      {
+        question: 'What time zone does the cron preview use?',
+        answer: 'The expression is evaluated in UTC. A cron daemon can use a different time zone depending on its configuration.'
+      },
+      {
+        question: 'How do day of month and day of week interact?',
+        answer: 'When both fields are restricted, a match in either field counts. When a field starts with an asterisk, both fields must match.'
+      },
+      {
+        question: 'What does a fourth octal digit represent?',
+        answer: 'The leading digit represents special bits. Setuid is 4, setgid is 2, and sticky is 1. Add those values when combining bits.'
+      }
+    ],
+    scripts: ['tools/cron-chmod/calculator.js', 'tools/cron-chmod/index.js'],
+    styles: [],
+    related: ['world-clock', 'base64-encoder-decoder', 'hash-generator']
+  },
+  {
     id: 'palette',
     slug: 'color-palette-generator',
     name: 'Color Palettes',

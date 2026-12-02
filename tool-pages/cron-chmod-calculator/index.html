@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cron Expression &amp; Chmod Permissions Calculator | Gabi&#39;s Tools</title>
+  <meta name="description" content="Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.">
+  <meta name="keywords" content="cron expression calculator, cron schedule preview, chmod calculator, unix permissions calculator, octal permissions">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/cron-chmod-calculator/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cron Expression &amp; Chmod Permissions Calculator | Gabi&#39;s Tools">
+  <meta property="og:description" content="Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/cron-chmod-calculator/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Cron Expression &amp; Chmod Permissions Calculator | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Cron Expression & Chmod Permissions Calculator","url":"https://www.gabibrawl.dev/tool-pages/cron-chmod-calculator/","description":"Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.","applicationCategory":"SystemApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Next five matching cron runs in UTC","Cron presets for common schedules","Two-way octal and symbolic permission conversion","Copy results and share the current settings"],"keywords":"cron expression calculator, cron schedule preview, chmod calculator, unix permissions calculator, octal permissions","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Cron Expression & Chmod Permissions Calculator","item":"https://www.gabibrawl.dev/tool-pages/cron-chmod-calculator/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What time zone does the cron preview use?","acceptedAnswer":{"@type":"Answer","text":"The expression is evaluated in UTC. A cron daemon can use a different time zone depending on its configuration."}},{"@type":"Question","name":"How do day of month and day of week interact?","acceptedAnswer":{"@type":"Answer","text":"When both fields are restricted, a match in either field counts. When a field starts with an asterisk, both fields must match."}},{"@type":"Question","name":"What does a fourth octal digit represent?","acceptedAnswer":{"@type":"Answer","text":"The leading digit represents special bits. Setuid is 4, setgid is 2, and sticky is 1. Add those values when combining bits."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/cron-chmod/calculator.js" defer></script>
+  <script src="../../tools/cron-chmod/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">System</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Cron Expression &amp; Chmod Permissions Calculator</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=cron-chmod">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">System · Local</span>
+        <h1>Cron Expression &amp; Chmod Permissions Calculator</h1>
+        <p class="static-tool-lead">Preview cron schedules and convert Unix permission modes in a single browser tool.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Cron Expression &amp; Chmod Permissions Calculator">
+      <div data-static-tool-root data-tool-id="cron-chmod">
+        <div class="static-tool-fallback">
+          <p>Validate five-field cron expressions and preview their next runs in UTC. Convert chmod modes between octal and symbolic notation or set permission bits.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=cron-chmod">Open Cron Expression &amp; Chmod Permissions Calculator</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Cron Expression &amp; Chmod Permissions Calculator documentation">
+      <article class="static-info-card">
+        <h2>About Cron Expression &amp; Chmod Permissions Calculator</h2>
+        <p>The cron calculator validates standard five-field expressions, including lists, ranges, steps, month and weekday names, and aliases such as @daily.</p><p>The chmod calculator converts octal and symbolic modes and lets you adjust owner, group, and other permissions and the setuid, setgid, and sticky bits.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Next five matching cron runs in UTC</li><li>Cron presets for common schedules</li><li>Two-way octal and symbolic permission conversion</li><li>Copy results and share the current settings</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Choose Cron and enter a five-field expression or select a preset.</li><li>Choose Chmod to type an octal mode such as 755, type symbolic permissions such as rwxr-xr-x, or toggle the permission bits.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>Calculations run locally in your browser. Share links include the selected tab, cron expression, and octal mode.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>What time zone does the cron preview use?</dt>
+            <dd>The expression is evaluated in UTC. A cron daemon can use a different time zone depending on its configuration.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>How do day of month and day of week interact?</dt>
+            <dd>When both fields are restricted, a match in either field counts. When a field starts with an asterisk, both fields must match.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>What does a fourth octal digit represent?</dt>
+            <dd>The leading digit represents special bits. Setuid is 4, setgid is 2, and sticky is 1. Add those values when combining bits.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../world-clock/">
+            <strong>World Clock</strong>
+            <span>Check accurate live time across global cities and any IANA time zone, complete with fullscreen mode and UTCtime synchronization.</span>
+          </a>
+          <a class="static-related-link" href="../base64-encoder-decoder/">
+            <strong>Base64 Encoder / Decoder</strong>
+            <span>Encode UTF-8 text to Base64 and decode both standard Base64 and URL-safe Base64URL strings right in your browser.</span>
+          </a>
+          <a class="static-related-link" href="../hash-generator/">
+            <strong>Hash Generator</strong>
+            <span>Compute SHA-256, SHA-384, SHA-512, and legacy SHA-1 checksums for text or local files up to 100 MB without uploading anything.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 16 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=cron-chmod">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>

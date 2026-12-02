@@ -22,6 +22,8 @@ let unmountView = null;
     hash: 'hash-generator',
     sweep: 'audio-frequency-sweep',
     resistor: 'resistor-color-code-calculator',
+    'pcb-trace': 'pcb-trace-width-calculator',
+    'cron-chmod': 'cron-chmod-calculator',
     palette: 'color-palette-generator',
     'model-viewer': '3d-model-viewer',
     text: 'unicode-text-styles',
@@ -284,6 +286,8 @@ let unmountView = null;
       { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
       { id: 'sweep', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Frequency sweep', 'Waveforms', 'WAV'] },
       { id: 'resistor', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['Resistance', 'Ohms', 'Color bands', 'Tolerance'] },
+      { id: 'pcb-trace', category: 'Audio & Electronics', code: 'AEL', availability: 'Local', tags: ['PCB', 'IPC-2221', 'Copper', 'Trace width', 'Current'] },
+      { id: 'cron-chmod', category: 'System', code: 'SYS', availability: 'Local', tags: ['Cron', 'Schedule', 'Chmod', 'Unix', 'Permissions', 'Octal'] },
       { id: 'palette', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Color palette', 'Hex', 'CSS'] },
       { id: 'model-viewer', category: 'Design', code: 'DSN', availability: 'Local', tags: ['3D', 'STL', 'OBJ', 'PLY', 'GLB', 'glTF'] },
       { id: 'text', category: 'Design', code: 'DSN', availability: 'Local', tags: ['Unicode', 'Typography', 'Fonts'] },
@@ -309,7 +313,7 @@ let unmountView = null;
             <button class="tool-button is-active" type="button" data-category-filter="all" aria-pressed="true">All <span>${catalog.length}</span></button>
             ${categories.map(category => `<button class="tool-button" type="button" data-category-filter="${category}" aria-pressed="false">${category} <span>${catalog.filter(entry => entry.category === category).length}</span></button>`).join('')}
           </nav>
-          <label class="tools-search"><span aria-hidden="true">/</span><input type="search" placeholder="Search tools…" autocomplete="off" aria-label="Search tools"></label>
+          <label class="tools-search"><input type="search" placeholder="Search tools…" autocomplete="off" aria-label="Search tools"></label>
         </div>
         <p class="tools-results-summary" role="status" aria-live="polite"></p>
         <div class="tools-catalog-groups">
