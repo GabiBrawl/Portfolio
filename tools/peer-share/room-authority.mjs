@@ -24,23 +24,28 @@ export async function roomUserId(key) {
   return id;
 }
 
-function grantBody(roomId, parent, key) {
-  return encoder.encode(JSON.stringify(['portfolio-room-host-v1', roomId, parent, key]));
+function grantBody(roomId, parent, key, recovered) {
+  const purpose = recovered ? 'portfolio-reopened-room-host-v1' : 'portfolio-room-host-v1';
+  return encoder.encode(JSON.stringify([purpose, roomId, parent, key]));
 }
 
 export async function grantHostRole(roomId, authority, identity, key) {
   const path = authority?.path ?? [];
   if (path.length >= maxHandoffs) return null;
-  const signature = await identity.sign(grantBody(roomId, path.map(entry => entry[0]), key));
+  const signature = await identity.sign(grantBody(roomId, path.map(entry => entry[0]), key, authority?.recovered));
   const encoded = btoa(String.fromCharCode(...signature)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-  return { root: authority?.root ?? roomPublicKey(identity), path: [...path, [key, encoded]] };
+  return { root: authority?.root ?? roomPublicKey(identity), path: [...path, [key, encoded]],
+    ...(authority?.recovered && { recovered: true }) };
 }
 
 export async function verifyHostRole(roomId, authority, userId) {
-  if (!authority || !Array.isArray(authority.path) || !authority.path.length || authority.path.length > maxHandoffs) return false;
+  if (!authority || !Array.isArray(authority.path) || authority.path.length > maxHandoffs) return false;
+  if (authority.recovered !== undefined && authority.recovered !== true) return false;
+  const rootId = await roomUserId(authority.root);
+  if (!rootId || (!authority.recovered && rootId !== roomId.slice(1))) return false;
+  if (!authority.path.length) return authority.recovered === true && rootId === userId;
   const last = authority.path.at(-1);
-  if (!Array.isArray(last) || await roomUserId(last[0]) !== userId ||
-      await roomUserId(authority.root) !== roomId.slice(1)) return false;
+  if (!Array.isArray(last) || await roomUserId(last[0]) !== userId) return false;
   let key = authority.root;
   const parent = [];
   try {
@@ -52,7 +57,7 @@ export async function verifyHostRole(roomId, authority, userId) {
       const [x, y] = key.split('.');
       const publicKey = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x, y }, keyAlgorithm, false, ['verify']);
       const bytes = Uint8Array.from(atob(signature.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
-      if (!await crypto.subtle.verify(signatureAlgorithm, publicKey, bytes, grantBody(roomId, parent, nextKey))) return false;
+      if (!await crypto.subtle.verify(signatureAlgorithm, publicKey, bytes, grantBody(roomId, parent, nextKey, authority.recovered))) return false;
       parent.push(nextKey);
       key = nextKey;
     }
@@ -67,6 +72,8 @@ export function compareHostRoles(first, second) {
   const b = second?.path ?? [];
   if (!Array.isArray(a) || a.length > maxHandoffs ||
       a.some(entry => !Array.isArray(entry) || !publicKeyPattern.test(entry[0]))) return -1;
+  if (Boolean(first?.recovered) !== Boolean(second?.recovered)) return first?.recovered ? -1 : 1;
+  if (first?.recovered && first.root !== second.root) return first.root < second.root ? 1 : -1;
   // A later handoff wins along the same path. Concurrent claims use key order.
   for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
     if (a[index][0] !== b[index][0]) return a[index][0] < b[index][0] ? 1 : -1;

@@ -28,3 +28,17 @@ test('concurrent claims agree on one branch and the next handoff extends it', as
   assert.equal(await verifyHostRole(room, handoff, loser.userId), true);
   assert.equal(await verifyHostRole(room, { ...handoff, path: [handoff.path[1]] }, loser.userId), false);
 });
+
+test('a reopened room verifies its new host and handoffs without displacing the original authority', async () => {
+  const [original, reopened, guest] = await Promise.all(Array.from({ length: 3 }, () => createRoomIdentity()));
+  const room = `r${original.userId}`;
+  const replacement = { root: roomPublicKey(reopened), path: [], recovered: true };
+  assert.equal(await verifyHostRole(room, replacement, reopened.userId), true);
+  assert.equal(await verifyHostRole(room, replacement, guest.userId), false);
+  assert.ok(compareHostRoles(replacement, null) < 0);
+  const handoff = await grantHostRole(room, replacement, reopened, roomPublicKey(guest));
+  assert.equal(await verifyHostRole(room, handoff, guest.userId), true);
+  assert.equal(await verifyHostRole(`r${guest.userId}`, handoff, guest.userId), false);
+  assert.equal(await verifyHostRole(room, { ...handoff, recovered: false }, guest.userId), false);
+  assert.ok(compareHostRoles(handoff, replacement) > 0);
+});

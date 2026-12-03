@@ -4,6 +4,7 @@ const stunServers = [{ urls: 'stun:stun.l.google.com:19302' }];
 export const chunkSize = 16 * 1024;
 export const chatLimit = 1000;
 const maxSignalBytes = 64 * 1024;
+const roomDiscoveryMs = 20000;
 const roomReadyMarker = 'portfolio-room-ready-v1';
 
 const sasWords = [
@@ -325,14 +326,14 @@ export function manualConnection(callbacks, useStun) {
 }
 
 async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lockOnJoin = false, hostId, identity, hosting = false, savedRoom }) {
-  const { joinRoom, clearUserIdentity } = await import('./nostr.bundle.mjs');
+  const { joinRoom, clearUserIdentity, getRelaySockets } = await import('./nostr.bundle.mjs');
   let isHost = hosting;
   let authority = savedRoom?.authority ?? null;
   if (isHost && (authority
     ? !await verifyHostRole(roomId, authority, identity.userId)
     : identity.userId !== hostId)) throw new Error('The saved host identity does not match this room.');
   let activeHost = hostId;
-  if (authority) activeHost = await roomUserId(authority.path.at(-1)[0]);
+  if (authority) activeHost = await roomUserId(authority.path.at(-1)?.[0] ?? authority.root);
   if (!hostId) await clearUserIdentity(appId).catch(() => {});
   const room = joinRoom({
     appId,
@@ -346,10 +347,17 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
   const membership = hostId && room.makeAction('portfolio-room-members-v1');
   const retryTimers = new Map();
   const candidateKeys = new Map();
+  const waitingPeers = new Set();
+  const reopenOffers = new Map();
   const grantedPeers = new Set();
   const pendingClaims = new Map();
   let membershipQueue = Promise.resolve();
   let claimGrant;
+  let observedHost = hosting || Boolean(authority);
+  let discoveryFinished = false;
+  let discoveryFailed = false;
+  let discoveryAfter = Date.now() + roomDiscoveryMs;
+  let discoveryTimer;
   let hostAbsent = false;
   let absenceTimer;
   let hostPeerId;
@@ -388,10 +396,43 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
   }
 
   function rememberHost(peerId) {
+    if (!observedHost) {
+      observedHost = true;
+      reopenOffers.clear();
+      for (const id of Object.keys(room.getPeers())) announceCandidate(id);
+    }
     hostPeerId = peerId;
     hostAbsent = false;
     clearTimeout(absenceTimer);
     updateClaimButton();
+  }
+
+  function announceCandidate(peerId) {
+    if (identity) sendMembership(peerId, { candidateKey: roomPublicKey(identity), waiting: !observedHost && !discoveryFailed });
+  }
+
+  async function finishDiscovery() {
+    discoveryFinished = true;
+    if (observedHost || events.signal.aborted) return;
+    for (const { message, sender } of [...reopenOffers.values()]) await handleMembership(message, sender);
+    if (observedHost || discoveryFailed || events.signal.aborted) return;
+    if (Date.now() < discoveryAfter) {
+      clearTimeout(discoveryTimer);
+      discoveryTimer = setTimeout(queueDiscovery, discoveryAfter - Date.now());
+      return;
+    }
+    if (!Object.values(getRelaySockets()).some(socket => socket.readyState === WebSocket.OPEN)) return;
+    const key = roomPublicKey(identity);
+    // Let an existing participant answer first. Simultaneous fresh visitors
+    // agree on the lowest public key among peers who are also still waiting.
+    const present = Object.keys(room.getPeers());
+    if (present.some(id => !waitingPeers.has(id) || candidateKeys.get(id) < key)) return;
+    maxUsers = 2;
+    becomeHost({ root: key, path: [], recovered: true });
+  }
+
+  function queueDiscovery() {
+    membershipQueue = membershipQueue.then(finishDiscovery).catch(() => {});
   }
 
   async function offerHostGrant(peerId) {
@@ -423,7 +464,13 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
     rememberHost(peerId);
     callbacks.roomAuthority?.(authority);
     if (wasHost !== isHost) callbacks.hostRole?.(isHost, { authority, maxUsers, locked, lockOnJoin: lockAfterFirst });
-    if (peerId && identity) sendMembership(peerId, { candidateKey: roomPublicKey(identity) });
+    if (peerId) announceCandidate(peerId);
+  }
+
+  function becomeHost(nextAuthority) {
+    adoptHost(nextAuthority, identity.userId);
+    publishRoster();
+    for (const peerId of Object.keys(room.getPeers())) admitPeer(peerId);
   }
 
   function losePeer(peerId, reason = 'left') {
@@ -551,6 +598,9 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
     if (message.candidateKey) {
       if (await roomUserId(message.candidateKey) !== userId || !room.getPeers()[peerId]) return;
       candidateKeys.set(peerId, message.candidateKey);
+      if (message.waiting === true) waitingPeers.add(peerId);
+      else waitingPeers.delete(peerId);
+      if (discoveryFinished && !observedHost && !discoveryFailed) queueDiscovery();
       grantedPeers.delete(peerId);
       void offerHostGrant(peerId);
       return;
@@ -559,22 +609,30 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
       const grant = message.grant;
       if (!isHost && userId === activeHost && identity &&
           await verifyHostRole(roomId, grant, identity.userId) && userId === activeHost &&
-          compareHostRoles({ path: grant.path.slice(0, -1) }, authority) === 0) {
+          compareHostRoles({ ...grant, path: grant.path.slice(0, -1) }, authority) === 0) {
         claimGrant = grant;
         updateClaimButton();
       }
       return;
     }
-    if (message.authority && compareHostRoles(message.authority, authority) > 0) {
-      if (!await verifyHostRole(roomId, message.authority, userId) || events.signal.aborted ||
-          compareHostRoles(message.authority, authority) <= 0 || !room.getPeers()[peerId]) return;
-      const extendsCurrentHost = compareHostRoles({ path: message.authority.path.slice(0, authority?.path.length ?? 0) }, authority) === 0;
+    const offered = message.authority ?? null;
+    if (offered?.recovered && !observedHost && !discoveryFinished) {
+      reopenOffers.set(peerId, { message, sender: { peerId, userId } });
+      return;
+    }
+    const isBetterOffer = () => (offered?.recovered && !observedHost) ||
+      compareHostRoles(offered, authority) > 0;
+    if ((offered || (authority?.recovered && userId === hostId)) && isBetterOffer()) {
+      if ((offered && !await verifyHostRole(roomId, offered, userId)) || events.signal.aborted ||
+          !isBetterOffer() || !room.getPeers()[peerId]) return;
+      const extendsCurrentHost = offered &&
+        compareHostRoles({ ...offered, path: offered.path.slice(0, authority?.path.length ?? 0) }, authority) === 0;
       if (extendsCurrentHost && isHost && !savedRoom) return;
       if (extendsCurrentHost && hostPeerId && room.getPeers()[hostPeerId]) {
         pendingClaims.set(peerId, { message, userId });
         return;
       }
-      adoptHost(message.authority, userId, peerId);
+      adoptHost(offered, userId, peerId);
     }
     if (isHost || userId !== activeHost || compareHostRoles(message.authority, authority) !== 0) return;
     rememberHost(peerId);
@@ -654,11 +712,13 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
 
   room.onPeerJoin(({ peerId, userId }) => {
     if (membership && !isHost && userId === activeHost) rememberHost(peerId);
-    if (membership && identity) sendMembership(peerId, { candidateKey: roomPublicKey(identity) });
+    if (membership) announceCandidate(peerId);
     admitPeer(peerId);
   }, { replay: true });
   room.onPeerLeave(({ peerId }) => {
     candidateKeys.delete(peerId);
+    waitingPeers.delete(peerId);
+    reopenOffers.delete(peerId);
     grantedPeers.delete(peerId);
     pendingClaims.delete(peerId);
     clearRetryTimer(peerId);
@@ -675,8 +735,18 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
       }, 2000);
     }
     losePeer(peerId, 'left');
+    if (discoveryFinished && !observedHost && !discoveryFailed) queueDiscovery();
   });
   room.onError(({ code, peerId }) => {
+    if (['decrypt-failed', 'relay-failed', 'room-full'].includes(code)) {
+      discoveryFailed = true;
+    }
+    if (code === 'peer-connect-failed' && membership && !observedHost && !discoveryFailed) {
+      // Stale announcements can briefly look like a connection attempt after
+      // everyone leaves. Give a responding peer another discovery window.
+      discoveryAfter = Date.now() + roomDiscoveryMs;
+      if (discoveryFinished) queueDiscovery();
+    }
     const hasPeers = peers.size > 0 || isHost;
     const level = hasPeers ? 'warning' : 'error';
     if (code === 'decrypt-failed') {
@@ -708,13 +778,15 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
     if (code === 'room-full') callbacks.notice(`This room is full (maximum ${maxUsers} devices).`, { code, level });
   });
 
+  if (membership && identity && !observedHost) {
+    discoveryTimer = setTimeout(queueDiscovery, roomDiscoveryMs);
+  }
+
   return {
     claimHost() {
       if (!claimGrant || !hostAbsent || isHost) return;
       if (locked) for (const peerId of admittedPeers) lockedMembers.add(peerId);
-      adoptHost(claimGrant, identity.userId);
-      publishRoster();
-      for (const peerId of Object.keys(room.getPeers())) admitPeer(peerId);
+      becomeHost(claimGrant);
     },
     retryAdmission() {
       if (!hostPeerId || !room.getPeers()[hostPeerId]) return false;
@@ -765,6 +837,7 @@ async function roomConnection({ appId, maxUsers, callbacks, roomId, password, lo
     close() {
       events.abort();
       clearTimeout(absenceTimer);
+      clearTimeout(discoveryTimer);
       clearTimeout(recoveryTimer);
       finishRetry?.(false);
       for (const peerId of retryTimers.keys()) clearRetryTimer(peerId);

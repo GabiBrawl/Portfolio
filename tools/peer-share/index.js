@@ -91,7 +91,7 @@
           <button type="button" class="tool-button peer-help-button" data-peer-help aria-expanded="false" aria-controls="peer-help-panel" aria-label="How it works" title="How it works">?</button>
         </div>
         <div class="peer-help-panel" id="peer-help-panel" data-peer-help-panel hidden>
-          <p><strong>Quick room (2–${groupMaxUsers} people):</strong> WebRTC session offers and answers pass through public Nostr relays so devices can find each other by invite link or QR. The host can change the limit and resume the same room after refreshing their tab. If the host disconnects, a participant still in the room can claim host and keep using the same invite. Room passwords encrypt the handshake locally and are never added to invite links or stored.</p>
+          <p><strong>Quick room (2–${groupMaxUsers} people):</strong> WebRTC session offers and answers pass through public Nostr relays so devices can find each other by invite link or QR. The host can change the limit and resume the same room after refreshing their tab. If the host disconnects, a participant can claim host. If everyone leaves, the next visitor can reopen the same invite with the default limit. Room passwords encrypt the handshake locally and are never added to invite links or stored.</p>
           <p><strong>Manual pairing:</strong> Exchanges base64 WebRTC SDP descriptors by copy/paste or QR with zero signaling servers. Public STUN is contacted only if checked.</p>
           <p><strong>Direct transfer &amp; verification:</strong> Files stream in 16 KiB chunks over a reliable WebRTC data channel, write to browser OPFS disk storage when supported (or up to 256 MiB in memory), support byte-offset resume on reconnect, and verify a full-file SHA-256 digest on completion. Compare the 4-word verification code out-of-band to confirm DTLS keys match.</p>
         </div>
@@ -952,7 +952,7 @@
           ? 'Reconnecting to room…'
           : 'Joining room…';
         get('joining-note').textContent = roomKind === 'hosted'
-          ? 'Waiting for the host to open or resume this room.'
+          ? 'Looking for the host or other participants. If the room is empty, you’ll become the host.'
           : 'Waiting for the host device to accept your connection via public Nostr relays.';
         const r = roomInput.value.trim();
         get('joining-room').textContent = r ? `Room ID: ${r.length > 16 ? `${r.slice(0, 8)}…${r.slice(-8)}` : r}` : '';
