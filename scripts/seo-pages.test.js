@@ -2,9 +2,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const SITE_ORIGIN = 'https://www.gabibrawl.dev';
+const RELAY_CHAT_REDIRECT = path.join('tool-pages', 'relay-chat', 'index.html');
 
 function read(relPath) {
   return fs.readFileSync(path.join(root, relPath), 'utf8');
@@ -43,7 +45,8 @@ test('every registered portfolio tool has a static SEO page and app.js slug mapp
 });
 
 test('static project and tool pages have no redirects and pass canonical, asset, and JSON-LD checks', () => {
-  const htmlFiles = [...collectHtmlFiles('project-pages'), ...collectHtmlFiles('tool-pages')];
+  const htmlFiles = [...collectHtmlFiles('project-pages'), ...collectHtmlFiles('tool-pages')]
+    .filter(relPath => relPath !== RELAY_CHAT_REDIRECT);
   assert(htmlFiles.length >= 18);
 
   for (const relPath of htmlFiles) {
@@ -71,6 +74,22 @@ test('static project and tool pages have no redirects and pass canonical, asset,
       const exists = fs.existsSync(resolved) || fs.existsSync(path.join(resolved, 'index.html'));
       assert(exists, `${relPath} references missing local path: ${target}`);
     }
+  }
+});
+
+test('legacy Relay Chat routes preserve invite fragments at the new origin', () => {
+  const relayChatUrl = 'https://chat.gabibrawl.dev/';
+  const redirectPage = read(RELAY_CHAT_REDIRECT);
+  assert(redirectPage.includes(`<link rel="canonical" href="${relayChatUrl}">`));
+  assert(redirectPage.includes('<meta name="robots" content="noindex">'));
+  const redirectScript = redirectPage.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+  for (const [source, search] of [[redirectScript, ''], [read('assets/js/app.js'), '?tools=relay-chat']]) {
+    const hash = '#room=0123456789abcdef0123456789abcdef&protected=1';
+    let destination;
+    const location = { search, hash, replace: url => { destination = url; } };
+    vm.runInNewContext(source, { window: { location }, URLSearchParams });
+    assert.equal(destination, relayChatUrl + hash);
   }
 });
 

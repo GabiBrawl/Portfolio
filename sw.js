@@ -2,7 +2,7 @@
 // CONFIGURATION & FLAGS
 // ==========================================================================
 const IS_DEVELOPMENT = true ; // GitHub Pages sets this to false in the production build.
-const CACHE_NAME = 'portfolio-v6.6'; // Increment on deploys that should invalidate old caches
+const CACHE_NAME = 'portfolio-v6.7'; // Increment on deploys that should invalidate old caches
 const POSTS_COUNT = 6;
 const HASHES_URL = '/hashes.txt';
 const HASHES_STATE_KEY = '/__hashes_state__.json';
@@ -83,11 +83,6 @@ const MANAGED_URLS = [
   '/tools/peer-share/storage.mjs',
   '/tools/peer-share/storage-worker.mjs',
   '/tools/peer-share/nostr.bundle.mjs',
-  '/tools/relay-chat/index.js',
-  '/tools/relay-chat/room.mjs',
-  '/tools/relay-chat/files.mjs',
-  '/tools/relay-chat/pairing.mjs',
-  '/tools/relay-chat/style.css',
   '/tools/world-clock/index.js',
   '/tools/model-viewer/index.js',
   '/tools/model-viewer/viewer.css',
