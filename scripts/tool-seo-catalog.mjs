@@ -397,27 +397,27 @@ export const TOOL_SEO_CATALOG = [
       'Upload and receive files at the same time. Large files stream to disk where the browser supports it, with SHA-256 verification. Enable automatic previews to receive small images inline.'
     ],
     features: [
-      'Invite links with optional room passwords',
-      'Room channels, direct messages, and emoji reactions',
+      'Invite links and QR codes with optional room passwords',
+      'Text channels, direct messages, emoji reactions, and opt-in history sharing',
       'Simultaneous file transfers and optional inline image previews',
-      'Phone-assisted QR pairing for multiple PCs',
-      'Drop-in audio calls with microphone controls'
+      'Phone-confirmed QR pairing for desktop browsers',
+      'Dedicated voice channels with microphone, mute, and deafen controls'
     ],
     howTo: [
-      'Enter a display name and create a room, or paste a room invite to join.',
-      'Copy the invite link and share any room password separately.',
-      'Choose a channel or person, write a message, attach a file, or join audio.',
-      'To add PCs from a phone, open Add PCs and scan the pairing code shown on each computer. Confirm the invitation on each PC.'
+      'Create a room, paste an invite, or scan a room invite QR code to join.',
+      'Open Invite to copy the link or show the room QR code, and rename yourself inside the room drawer.',
+      'Choose a text channel, voice channel, or person to chat, send files, or talk.',
+      'To bring a PC into your room, open Scan in the room and point it at the PC pairing QR code, then confirm on your phone.'
     ],
-    privacy: 'Messages stay in the open tab. Public Nostr relays help browsers connect. Connected peers exchange messages, files, and audio directly and can see each other’s IP addresses.',
+    privacy: 'Messages stay in the open tab unless a room member enables opt-in history sharing for newcomers. Public Nostr relays help browsers connect. Connected peers exchange messages, files, and audio directly and can see each other’s IP addresses.',
     faqs: [
       {
         question: 'Does Relay Chat save message history?',
-        answer: 'Messages stay in your open tab. People who join later see messages sent after they connect.'
+        answer: 'Messages stay in your open tab. Newcomers only see earlier public channel messages if an existing member enables opt-in history sharing.'
       },
       {
         question: 'Can I join chat without enabling my microphone?',
-        answer: 'Yes. The browser requests microphone access only when you select Join audio.'
+        answer: 'Yes. The browser requests microphone access only when you join a voice channel.'
       },
       {
         question: 'Why might a device fail to connect?',

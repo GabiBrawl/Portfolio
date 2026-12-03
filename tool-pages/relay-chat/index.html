@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="../../tools/tools.css">
   <link rel="stylesheet" href="../../tools/relay-chat/style.css">
   <link rel="stylesheet" href="../../assets/css/static-pages.css">
-  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Relay Chat","url":"https://www.gabibrawl.dev/tool-pages/relay-chat/","description":"Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Invite links with optional room passwords","Room channels, direct messages, and emoji reactions","Simultaneous file transfers and optional inline image previews","Phone-assisted QR pairing for multiple PCs","Drop-in audio calls with microphone controls"],"keywords":"browser chat room, peer-to-peer chat, WebRTC audio call, private invite room","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Relay Chat","item":"https://www.gabibrawl.dev/tool-pages/relay-chat/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Relay Chat save message history?","acceptedAnswer":{"@type":"Answer","text":"Messages stay in your open tab. People who join later see messages sent after they connect."}},{"@type":"Question","name":"Can I join chat without enabling my microphone?","acceptedAnswer":{"@type":"Answer","text":"Yes. The browser requests microphone access only when you select Join audio."}},{"@type":"Question","name":"Why might a device fail to connect?","acceptedAnswer":{"@type":"Answer","text":"Some networks block direct WebRTC links. Relay Chat uses STUN for discovery and has no TURN relay."}}]}]</script>
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Relay Chat","url":"https://www.gabibrawl.dev/tool-pages/relay-chat/","description":"Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Invite links and QR codes with optional room passwords","Text channels, direct messages, emoji reactions, and opt-in history sharing","Simultaneous file transfers and optional inline image previews","Phone-confirmed QR pairing for desktop browsers","Dedicated voice channels with microphone, mute, and deafen controls"],"keywords":"browser chat room, peer-to-peer chat, WebRTC audio call, private invite room","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Relay Chat","item":"https://www.gabibrawl.dev/tool-pages/relay-chat/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Relay Chat save message history?","acceptedAnswer":{"@type":"Answer","text":"Messages stay in your open tab. Newcomers only see earlier public channel messages if an existing member enables opt-in history sharing."}},{"@type":"Question","name":"Can I join chat without enabling my microphone?","acceptedAnswer":{"@type":"Answer","text":"Yes. The browser requests microphone access only when you join a voice channel."}},{"@type":"Question","name":"Why might a device fail to connect?","acceptedAnswer":{"@type":"Answer","text":"Some networks block direct WebRTC links. Relay Chat uses STUN for discovery and has no TURN relay."}}]}]</script>
   <script src="../../tools/registry.js" defer></script>
   <script src="../../tools/qr/qrcodegen.js" defer></script>
   <script src="../../tools/qr/jsQR.js" defer></script>
@@ -72,18 +72,18 @@
       <article class="static-info-card">
         <h2>Key Features</h2>
         <ul class="static-info-list">
-          <li>Invite links with optional room passwords</li><li>Room channels, direct messages, and emoji reactions</li><li>Simultaneous file transfers and optional inline image previews</li><li>Phone-assisted QR pairing for multiple PCs</li><li>Drop-in audio calls with microphone controls</li>
+          <li>Invite links and QR codes with optional room passwords</li><li>Text channels, direct messages, emoji reactions, and opt-in history sharing</li><li>Simultaneous file transfers and optional inline image previews</li><li>Phone-confirmed QR pairing for desktop browsers</li><li>Dedicated voice channels with microphone, mute, and deafen controls</li>
         </ul>
       </article>
       <article class="static-info-card">
         <h2>How to Use</h2>
         <ol class="static-info-list">
-          <li>Enter a display name and create a room, or paste a room invite to join.</li><li>Copy the invite link and share any room password separately.</li><li>Choose a channel or person, write a message, attach a file, or join audio.</li><li>To add PCs from a phone, open Add PCs and scan the pairing code shown on each computer. Confirm the invitation on each PC.</li>
+          <li>Create a room, paste an invite, or scan a room invite QR code to join.</li><li>Open Invite to copy the link or show the room QR code, and rename yourself inside the room drawer.</li><li>Choose a text channel, voice channel, or person to chat, send files, or talk.</li><li>To bring a PC into your room, open Scan in the room and point it at the PC pairing QR code, then confirm on your phone.</li>
         </ol>
       </article>
       <article class="static-info-card">
         <h2>Privacy &amp; Processing</h2>
-        <p>Messages stay in the open tab. Public Nostr relays help browsers connect. Connected peers exchange messages, files, and audio directly and can see each other’s IP addresses.</p>
+        <p>Messages stay in the open tab unless a room member enables opt-in history sharing for newcomers. Public Nostr relays help browsers connect. Connected peers exchange messages, files, and audio directly and can see each other’s IP addresses.</p>
       </article>
     </section>
 
@@ -93,11 +93,11 @@
 
           <div class="static-faq-item">
             <dt>Does Relay Chat save message history?</dt>
-            <dd>Messages stay in your open tab. People who join later see messages sent after they connect.</dd>
+            <dd>Messages stay in your open tab. Newcomers only see earlier public channel messages if an existing member enables opt-in history sharing.</dd>
           </div>
           <div class="static-faq-item">
             <dt>Can I join chat without enabling my microphone?</dt>
-            <dd>Yes. The browser requests microphone access only when you select Join audio.</dd>
+            <dd>Yes. The browser requests microphone access only when you join a voice channel.</dd>
           </div>
           <div class="static-faq-item">
             <dt>Why might a device fail to connect?</dt>

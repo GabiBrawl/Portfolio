@@ -27,7 +27,8 @@ export function newPairingCode(canvas) {
 
 export function readPairingCode(value) {
   const raw = value.trim();
-  const token = (raw.startsWith(prefix) ? raw.slice(prefix.length) : raw).replaceAll('-', '');
+  const body = raw.toLowerCase().startsWith(prefix) ? raw.slice(prefix.length) : raw;
+  const token = body.replaceAll('-', '').toLowerCase();
   return codePattern.test(token) ? token : '';
 }
 
@@ -62,6 +63,10 @@ export function receiveRoomInvite(token, signal, displayName, validateInvite) {
         await action.send({ kind: 'device', name: displayName() }, { target: peerId }).catch(() => {});
         return;
       }
+      if (message?.kind === 'cancel' && !received) {
+        finish(Object.assign(new Error('Pairing cancelled on the phone.'), { code: 'cancelled' }));
+        return;
+      }
       if (received || message?.kind !== 'invite' || typeof message.url !== 'string' || message.url.length > 2048 ||
           typeof message.password !== 'string' || message.password.length > 128 ||
           !validateInvite(message.url, message.password)) return;
@@ -93,7 +98,11 @@ export function sendRoomInvite(token, invitation, signal, confirm) {
       confirming = true;
       try {
         const name = typeof message.name === 'string' && message.name.trim().slice(0, 24) || 'this PC';
-        if (!await confirm(name) || signal.aborted) { finish(null, false); return; }
+        if (!await confirm(name) || signal.aborted) {
+          await action.send({ kind: 'cancel' }, { target }).catch(() => {});
+          finish(null, false);
+          return;
+        }
         sent = true;
         await action.send({ ...invitation, kind: 'invite' }, { target });
       } catch (error) {
