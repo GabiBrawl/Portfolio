@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay Chat — Browser Chat, File Sharing &amp; Audio Calls | Gabi&#39;s Tools</title>
+  <meta name="description" content="Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.">
+  <meta name="keywords" content="browser chat room, peer-to-peer chat, WebRTC audio call, private invite room">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.gabibrawl.dev/tool-pages/relay-chat/">
+  <link rel="icon" href="../../favicon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Relay Chat — Browser Chat, File Sharing &amp; Audio Calls | Gabi&#39;s Tools">
+  <meta property="og:description" content="Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.">
+  <meta property="og:url" content="https://www.gabibrawl.dev/tool-pages/relay-chat/">
+  <meta property="og:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Relay Chat — Browser Chat, File Sharing &amp; Audio Calls | Gabi&#39;s Tools">
+  <meta name="twitter:description" content="Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.">
+  <meta name="twitter:image" content="https://www.gabibrawl.dev/assets/images/embed.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <link rel="stylesheet" href="../../tools/relay-chat/style.css">
+  <link rel="stylesheet" href="../../assets/css/static-pages.css">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Relay Chat","url":"https://www.gabibrawl.dev/tool-pages/relay-chat/","description":"Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.","applicationCategory":"NetworkingApplication","operatingSystem":"Any (Web Browser)","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Invite links with optional room passwords","Room channels, direct messages, and emoji reactions","Simultaneous file transfers and optional inline image previews","Phone-assisted QR pairing for multiple PCs","Drop-in audio calls with microphone controls"],"keywords":"browser chat room, peer-to-peer chat, WebRTC audio call, private invite room","author":{"@type":"Person","name":"Gabriel Yassin","alternateName":"GabiBrawl","url":"https://www.gabibrawl.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://www.gabibrawl.dev/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.gabibrawl.dev/tool-pages/"},{"@type":"ListItem","position":3,"name":"Relay Chat","item":"https://www.gabibrawl.dev/tool-pages/relay-chat/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Relay Chat save message history?","acceptedAnswer":{"@type":"Answer","text":"Messages stay in your open tab. People who join later see messages sent after they connect."}},{"@type":"Question","name":"Can I join chat without enabling my microphone?","acceptedAnswer":{"@type":"Answer","text":"Yes. The browser requests microphone access only when you select Join audio."}},{"@type":"Question","name":"Why might a device fail to connect?","acceptedAnswer":{"@type":"Answer","text":"Some networks block direct WebRTC links. Relay Chat uses STUN for discovery and has no TURN relay."}}]}]</script>
+  <script src="../../tools/registry.js" defer></script>
+  <script src="../../tools/qr/qrcodegen.js" defer></script>
+  <script src="../../tools/qr/jsQR.js" defer></script>
+  <script src="../../tools/relay-chat/index.js" defer></script>
+  <script src="../../tools/static-tool.js" defer></script>
+</head>
+<body class="static-seo-page">
+  <main class="static-seo-container">
+    <div class="static-topbar">
+      <nav class="static-breadcrumb" aria-label="Breadcrumb"><a href="../../">Portfolio</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Tools</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><a href="../">Networking</a><span class="static-breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Relay Chat</span></nav>
+      <div class="static-topbar-actions">
+        <a class="inverted-action-button" href="../">All Tools</a>
+        <a class="inverted-action-button" href="../../?tools=relay-chat">Open in Portfolio</a>
+      </div>
+    </div>
+
+    <header class="static-tool-header">
+      <div class="static-tool-heading">
+        <span class="static-tool-eyebrow">Networking · Peer-to-peer</span>
+        <h1>Relay Chat</h1>
+        <p class="static-tool-lead">Start a browser chat room for up to eight people and share its invite.</p>
+      </div>
+      <div class="static-tool-share-wrap">
+        <button type="button" class="tool-button inverted-action-button" data-share-tool hidden>Share tool</button>
+      </div>
+    </header>
+
+    <section class="static-tool-stage" aria-label="Interactive Relay Chat">
+      <div data-static-tool-root data-tool-id="relay-chat">
+        <div class="static-tool-fallback">
+          <p>Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.</p>
+          <noscript><p>Enable JavaScript to run this interactive tool directly in your browser, or open it in the main portfolio view.</p></noscript>
+          <a class="inverted-action-button" href="../../?tools=relay-chat">Open Relay Chat</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="static-info-grid" aria-label="Relay Chat documentation">
+      <article class="static-info-card">
+        <h2>About Relay Chat</h2>
+        <p>Use channels for group conversations or select a participant to message them directly. React to messages, turn on a chime, or join room audio with microphone and listening controls.</p><p>Upload and receive files at the same time. Large files stream to disk where the browser supports it, with SHA-256 verification. Enable automatic previews to receive small images inline.</p>
+      </article>
+      <article class="static-info-card">
+        <h2>Key Features</h2>
+        <ul class="static-info-list">
+          <li>Invite links with optional room passwords</li><li>Room channels, direct messages, and emoji reactions</li><li>Simultaneous file transfers and optional inline image previews</li><li>Phone-assisted QR pairing for multiple PCs</li><li>Drop-in audio calls with microphone controls</li>
+        </ul>
+      </article>
+      <article class="static-info-card">
+        <h2>How to Use</h2>
+        <ol class="static-info-list">
+          <li>Enter a display name and create a room, or paste a room invite to join.</li><li>Copy the invite link and share any room password separately.</li><li>Choose a channel or person, write a message, attach a file, or join audio.</li><li>To add PCs from a phone, open Add PCs and scan the pairing code shown on each computer. Confirm the invitation on each PC.</li>
+        </ol>
+      </article>
+      <article class="static-info-card">
+        <h2>Privacy &amp; Processing</h2>
+        <p>Messages stay in the open tab. Public Nostr relays help browsers connect. Connected peers exchange messages, files, and audio directly and can see each other’s IP addresses.</p>
+      </article>
+    </section>
+
+    <section class="static-faq-section" aria-labelledby="tool-faq-heading">
+      <h2 id="tool-faq-heading">Frequently Asked Questions</h2>
+      <dl class="static-faq-list">
+
+          <div class="static-faq-item">
+            <dt>Does Relay Chat save message history?</dt>
+            <dd>Messages stay in your open tab. People who join later see messages sent after they connect.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Can I join chat without enabling my microphone?</dt>
+            <dd>Yes. The browser requests microphone access only when you select Join audio.</dd>
+          </div>
+          <div class="static-faq-item">
+            <dt>Why might a device fail to connect?</dt>
+            <dd>Some networks block direct WebRTC links. Relay Chat uses STUN for discovery and has no TURN relay.</dd>
+          </div>
+      </dl>
+    </section>
+
+    <section class="static-related-section" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related Online Tools</h2>
+      <div class="static-related-grid">
+
+          <a class="static-related-link" href="../peer-to-peer-file-share/">
+            <strong>Peer-to-Peer File Share</strong>
+            <span>Share messages and SHA-256 verified files over WebRTC in a Quick room for 2–25 people or through Manual pairing.</span>
+          </a>
+        <a class="static-related-link" href="../">
+          <strong>Browse All 20 Tools</strong>
+          <span>Networking, security, electronics, design, codes, and time utilities.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="static-footer-links">
+      <a href="../../">← Back to Gabriel Yassin's Portfolio</a>
+      <a href="../">Tools Directory</a>
+      <a href="../../?tools=relay-chat">Interactive Portfolio View</a>
+    </footer>
+  </main>
+</body>
+</html>
