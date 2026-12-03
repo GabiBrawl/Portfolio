@@ -383,6 +383,52 @@ export const TOOL_SEO_CATALOG = [
     related: ['cron-chmod-calculator', 'hash-generator', 'world-clock']
   },
   {
+    id: 'relay-chat',
+    slug: 'relay-chat',
+    name: 'Relay Chat',
+    category: 'Networking',
+    availability: 'Peer-to-peer',
+    seoTitle: "Relay Chat — Browser Chat, File Sharing & Audio Calls | Gabi's Tools",
+    metaDescription: 'Open a peer-to-peer chat room by invite. Send messages, react, share files, and join audio calls directly between browsers.',
+    keywords: 'browser chat room, peer-to-peer chat, WebRTC audio call, private invite room',
+    lead: 'Start a browser chat room for up to eight people and share its invite.',
+    overview: [
+      'Use channels for group conversations or select a participant to message them directly. React to messages, turn on a chime, or join room audio with microphone and listening controls.',
+      'Upload and receive files at the same time. Large files stream to disk where the browser supports it, with SHA-256 verification. Enable automatic previews to receive small images inline.'
+    ],
+    features: [
+      'Invite links and QR codes with optional room passwords',
+      'Text channels, direct messages, emoji reactions, and opt-in history sharing',
+      'Simultaneous file transfers and optional inline image previews',
+      'Phone-confirmed QR pairing for desktop browsers',
+      'Dedicated voice channels with microphone, mute, and deafen controls'
+    ],
+    howTo: [
+      'Create a room, paste an invite, or scan a room invite QR code to join.',
+      'Open Invite to copy the link or show the room QR code, and rename yourself inside the room drawer.',
+      'Choose a text channel, voice channel, or person to chat, send files, or talk.',
+      'To bring a PC into your room, open Scan in the room and point it at the PC pairing QR code, then confirm on your phone.'
+    ],
+    privacy: 'Messages stay in the open tab unless a room member enables opt-in history sharing for newcomers. Public Nostr relays help browsers connect. Connected peers exchange messages, files, and audio directly and can see each other’s IP addresses.',
+    faqs: [
+      {
+        question: 'Does Relay Chat save message history?',
+        answer: 'Messages stay in your open tab. Newcomers only see earlier public channel messages if an existing member enables opt-in history sharing.'
+      },
+      {
+        question: 'Can I join chat without enabling my microphone?',
+        answer: 'Yes. The browser requests microphone access only when you join a voice channel.'
+      },
+      {
+        question: 'Why might a device fail to connect?',
+        answer: 'Some networks block direct WebRTC links. Relay Chat uses STUN for discovery and has no TURN relay.'
+      }
+    ],
+    scripts: ['tools/qr/qrcodegen.js', 'tools/qr/jsQR.js', 'tools/relay-chat/index.js'],
+    styles: ['tools/relay-chat/style.css'],
+    related: ['peer-to-peer-file-share']
+  },
+  {
     id: 'peer-share',
     slug: 'peer-to-peer-file-share',
     name: 'Peer-to-Peer File Share',

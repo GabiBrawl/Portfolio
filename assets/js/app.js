@@ -26,6 +26,7 @@ let unmountView = null;
     'cron-chmod': 'cron-chmod-calculator',
     chmod: 'chmod-permissions-calculator',
     'peer-share': 'peer-to-peer-file-share',
+    'relay-chat': 'relay-chat',
     palette: 'color-palette-generator',
     'model-viewer': '3d-model-viewer',
     text: 'unicode-text-styles',
@@ -39,6 +40,7 @@ let unmountView = null;
   const TOOL_CATALOG = [
     { id: 'subnet', category: 'Networking', code: 'NET', availability: 'Local', tags: ['IPv4', 'CIDR', 'Subnet mask'] },
     { id: 'peer-share', category: 'Networking', code: 'NET', availability: 'Peer-to-peer', tags: ['WebRTC', 'P2P', 'File sharing', 'LAN', 'QR'] },
+    { id: 'relay-chat', category: 'Networking', code: 'NET', availability: 'Peer-to-peer', tags: ['WebRTC', 'Chat', 'Audio calls', 'Reactions', 'File sharing'] },
     { id: 'password', category: 'Security', code: 'SEC', availability: 'Local', tags: ['Password', 'Passphrase', 'Entropy', 'Diceware'] },
     { id: 'totp', category: 'Security', code: 'SEC', availability: 'Local', tags: ['TOTP', '2FA', 'Base32', 'Authenticator'] },
     { id: 'hash', category: 'Security', code: 'SEC', availability: 'Local', tags: ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512', 'Checksum'] },
